@@ -113,6 +113,39 @@ class AccountTest extends TestCase
             ->assertSee('MY-ORDER')->assertSee('17/11/2026')->assertSee('20.000đ')->assertSee('Chờ xác nhận')
             ->assertSee('Sản phẩm đã mua')->assertSee('2 sản phẩm')
             ->assertDontSee('PRIVATE-ORDER')->assertDontSee('Món hàng riêng tư');
+
+        $this->get(route('account.orders', ['status' => 'shipping']))->assertOk()
+            ->assertSee('Bạn chưa có đơn hàng nào.')
+            ->assertDontSee('MY-ORDER')->assertDontSee('PRIVATE-ORDER');
+    }
+
+    public function test_order_filters_use_customer_status_groups_and_keep_the_filter_across_pages(): void
+    {
+        $statuses = ['PENDING', 'CONFIRMED', 'PROCESSING', 'DELIVERED', 'COMPLETED', 'CANCELLED', ...array_fill(0, 11, 'SHIPPING')];
+
+        foreach ($statuses as $index => $status) {
+            DB::table('orders')->insert([
+                'user_id' => 11, 'order_code' => "TEST-{$status}-{$index}", 'status' => $status,
+                'subtotal' => 10000, 'payment_method' => 'COD', 'total_amount' => 10000,
+                'recipient_name' => 'Người nhận', 'recipient_phone' => '0912345678', 'shipping_address' => 'Địa chỉ nhận hàng',
+            ]);
+        }
+
+        $this->actingAs(Account::find(1))->get(route('account.orders', ['status' => 'delivered']))->assertOk()
+            ->assertSee('TEST-DELIVERED-3')->assertSee('TEST-COMPLETED-4')
+            ->assertDontSee('TEST-CANCELLED-5')->assertDontSee('TEST-SHIPPING')->assertDontSee('TEST-PENDING');
+
+        $this->get(route('account.orders', ['status' => 'cancelled']))->assertOk()
+            ->assertSee('TEST-CANCELLED-5')->assertDontSee('TEST-DELIVERED-3');
+
+        $shipping = $this->get(route('account.orders', ['status' => 'shipping']))->assertOk()
+            ->assertSee('TEST-SHIPPING-16')->assertDontSee('TEST-SHIPPING-6')
+            ->assertDontSee('TEST-CANCELLED-5');
+        $this->get($shipping->viewData('orders')->nextPageUrl())->assertOk()
+            ->assertSee('TEST-SHIPPING-6')->assertDontSee('TEST-CANCELLED-5');
+
+        $this->get(route('account.orders', ['status' => ['unknown'], 'orders_page' => 2]))->assertOk()
+            ->assertSee('TEST-PENDING-0')->assertSee('TEST-CONFIRMED-1')->assertSee('TEST-PROCESSING-2');
     }
 
     public function test_header_logout_is_visible_next_to_the_cart(): void

@@ -14,6 +14,7 @@ enum AdminResource: string
     case Products = 'products';
     case Categories = 'categories';
     case Promotions = 'promotions';
+    case Vouchers = 'vouchers';
     case Posts = 'posts';
 
     public function label(): string
@@ -22,6 +23,7 @@ enum AdminResource: string
             self::Products => 'Sản phẩm & tồn kho',
             self::Categories => 'Danh mục',
             self::Promotions => 'Khuyến mãi',
+            self::Vouchers => 'Voucher',
             self::Posts => 'Bài viết',
         };
     }
@@ -32,7 +34,7 @@ enum AdminResource: string
         return match ($this) {
             self::Products => Product::class,
             self::Categories => Category::class,
-            self::Promotions => Promotion::class,
+            self::Promotions, self::Vouchers => Promotion::class,
             self::Posts => Post::class,
         };
     }
@@ -41,7 +43,18 @@ enum AdminResource: string
     {
         $model = $this->model();
         $column = $this === self::Posts ? 'title' : 'name';
+        $query = $model::query();
+        match ($this) {
+            self::Promotions => $query->whereNull('code'),
+            self::Vouchers => $query->whereNotNull('code'),
+            default => null,
+        };
 
-        return $model::query()->when($search !== null, fn (Builder $query) => $query->where($column, 'like', '%'.$search.'%'));
+        return $query->when($search !== null, fn (Builder $query) => $query->where(function (Builder $query) use ($column, $search): void {
+            $query->where($column, 'like', '%'.$search.'%');
+            if ($this === self::Vouchers) {
+                $query->orWhere('code', 'like', '%'.$search.'%');
+            }
+        }));
     }
 }

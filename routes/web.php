@@ -9,9 +9,13 @@ use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SaleController;
+use App\Http\Controllers\VoucherController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::view('/gioi-thieu', 'pages.about')->name('about');
+Route::get('/sale/{category?}', SaleController::class)->whereNumber('category')->name('sale.index');
 Route::get('/san-pham', [ProductController::class, 'index'])->name('products.index');
 Route::get('/san-pham/{product}', [ProductController::class, 'show'])->whereNumber('product')->name('products.show');
 Route::get('/danh-muc/{category}', [ProductController::class, 'index'])->whereNumber('category')->name('categories.show');
@@ -25,6 +29,7 @@ Route::middleware(['auth', 'auth.session'])->group(function (): void {
     Route::delete('/gio-hang/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('cart.destroy');
     Route::delete('/gio-hang', [CartController::class, 'clear'])->name('cart.clear');
     Route::get('/thanh-toan', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('/thanh-toan/ma-giam-gia', VoucherController::class)->middleware('throttle:60,1')->name('checkout.voucher');
     Route::post('/thanh-toan/chon-san-pham', [CheckoutController::class, 'select'])->name('checkout.select');
     Route::post('/thanh-toan', [CheckoutController::class, 'store'])->name('checkout.store');
     Route::get('/dat-hang-thanh-cong/{order?}', [CheckoutController::class, 'success'])->whereNumber('order')->name('checkout.success');

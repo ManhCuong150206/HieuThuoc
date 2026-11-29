@@ -2,7 +2,7 @@
         @php($next = $statusTransitions[$order->status] ?? [])
         <article class="admin-order-card" data-admin-order="{{ $order->id }}" aria-labelledby="order-code-{{ $order->id }}">
             <header class="admin-order-card-header">
-                <div>
+                <div class="admin-order-reference">
                     <h2 id="order-code-{{ $order->id }}" tabindex="-1">{{ $order->order_code }}</h2>
                     <time datetime="{{ $order->created_at->toDateString() }}">{{ $order->created_at->format('d/m/Y') }}</time>
                 </div>
@@ -10,34 +10,35 @@
             </header>
 
             <div class="admin-order-details">
+                <div>
+                    <h3 id="order-items-{{ $order->id }}" class="sr-only">Sản phẩm trong đơn</h3>
+                    <ul class="admin-order-items" aria-labelledby="order-items-{{ $order->id }}">
+                        @foreach ($order->items as $item)
+                            <li>
+                                <div class="admin-product-thumb" aria-hidden="true">
+                                    <x-product-image :product="$item->imageProduct()" fallback="Chưa có ảnh" width="60" height="60" />
+                                </div>
+                                <div class="admin-order-item-copy">
+                                    <p>{{ $item->product_name }}</p>
+                                    <p class="admin-order-quantity">Số lượng {{ $item->quantity }}</p>
+                                </div>
+                                <strong class="admin-order-line-total">{{ number_format($item->unit_price * $item->quantity, 0, ',', '.') }}đ</strong>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
                 <div class="admin-order-recipient">
                     <h3>Người nhận</h3>
                     <p class="admin-order-recipient-name">{{ $order->recipient_name }}</p>
                     <p>{{ $order->recipient_phone }}</p>
                     <p>{{ $order->shipping_address }}</p>
                 </div>
-                <div>
-                    <h3>Sản phẩm</h3>
-                    <ul class="admin-order-items">
-                        @foreach ($order->items as $item)
-                            <li>
-                                <span>{{ $item->product_name }}</span>
-                                <span class="admin-order-quantity">× {{ $item->quantity }}</span>
-                                <strong>{{ number_format($item->unit_price * $item->quantity, 0, ',', '.') }}đ</strong>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
             </div>
 
             <footer class="admin-order-card-footer">
                 <dl class="admin-order-summary">
                     <div>
-                        <dt>Tổng tiền</dt>
-                        <dd class="admin-order-total">{{ number_format($order->total_amount, 0, ',', '.') }}đ</dd>
-                    </div>
-                    <div>
-                        <dt>Tiền mặt</dt>
+                        <dt>Thanh toán tiền mặt</dt>
                         <dd>{{ $order->payments->contains('status', 'SUCCESS') ? 'Thành công' : 'Chưa hoàn tất / đã hủy' }}</dd>
                     </div>
                 </dl>
@@ -56,6 +57,10 @@
                         <x-button type="submit" variant="outline">Cập nhật</x-button>
                     </form>
                 @endif
+                <dl class="admin-order-summary admin-order-total">
+                    <dt>Tổng tiền</dt>
+                    <dd>{{ number_format($order->total_amount, 0, ',', '.') }}đ</dd>
+                </dl>
             </footer>
         </article>
     @empty

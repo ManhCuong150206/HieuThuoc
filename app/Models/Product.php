@@ -47,12 +47,23 @@ class Product extends Model
     public function scopeOrderedForCatalog(Builder $query, string $sort): Builder
     {
         match ($sort) {
+            'best_selling' => $query->orderByUnitsSold()->orderBy('products.name'),
             'price_asc' => $query->orderByRaw('round(products.price) * (100 - coalesce(product_discount_percent, 0)) asc'),
             'price_desc' => $query->orderByRaw('round(products.price) * (100 - coalesce(product_discount_percent, 0)) desc'),
             default => $query->orderBy('name'),
         };
 
         return $query->orderBy('products.id');
+    }
+
+    public function scopeOrderByUnitsSold(Builder $query): Builder
+    {
+        $sales = OrderItem::selectRaw('product_id, SUM(quantity) AS units_sold')
+            ->whereHas('order', fn (Builder $order) => $order->fulfilled())
+            ->groupBy('product_id');
+
+        return $query->leftJoinSub($sales, 'sales', 'sales.product_id', '=', 'products.id')
+            ->orderByRaw('COALESCE(sales.units_sold, 0) DESC');
     }
 
     public function isAvailableForSale(): bool

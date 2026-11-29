@@ -10,6 +10,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class Post extends Model
 {
+    public const CANCER_GUIDE_COVER = '/images/health/cancer-guide.jpg';
+
     public $timestamps = false;
 
     protected $dateFormat = 'Y-m-d';

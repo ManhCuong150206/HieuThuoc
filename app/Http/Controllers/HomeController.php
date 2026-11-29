@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\OrderItem;
 use App\Models\Post;
 use App\Models\Product;
 use Illuminate\View\View;
@@ -12,10 +11,6 @@ class HomeController extends Controller
 {
     public function __invoke(): View
     {
-        $sales = OrderItem::selectRaw('product_id, SUM(quantity) AS units_sold')
-            ->whereHas('order', fn ($order) => $order->fulfilled())
-            ->groupBy('product_id');
-
         return view('pages.home', [
             'promises' => [
                 ['shield', 'Thông tin minh bạch', 'Nguồn gốc rõ ràng'],
@@ -25,10 +20,10 @@ class HomeController extends Controller
             ],
             'categories' => Category::orderBy('id')->get(),
             'saleProducts' => Product::forCatalog()->onSale()
-                ->orderByDesc('product_discount_percent')->orderByDesc('products.id')->limit(4)->get(),
-            'bestSellers' => Product::select('products.*')->forCatalog()
-                ->joinSub($sales, 'sales', 'sales.product_id', '=', 'products.id')
-                ->orderByDesc('sales.units_sold')->orderBy('products.id')->limit(4)->get(),
+                ->orderByDesc('product_discount_percent')->orderByDesc('products.id')->limit(6)->get(),
+            'bestSellers' => Product::forCatalog()->orderByUnitsSold()
+                ->whereNotNull('sales.units_sold')->orderBy('products.id')->limit(12)->get(),
+            'cancerGuide' => Post::latestPublished()->where('cover_url', Post::CANCER_GUIDE_COVER)->first(['id']),
             'articles' => Post::latestPublished()->limit(3)->get(),
         ]);
     }

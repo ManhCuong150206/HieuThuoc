@@ -1,16 +1,45 @@
 import { formatMoney } from './money';
+import { setupCheckoutSubmit, setupVoucher, showCheckoutErrors } from './vouchers';
 
 document.querySelectorAll('[data-cart-selection]').forEach((cart) => {
     const quantityLabel = cart.querySelector('[data-selected-quantity]');
     const totalLabel = cart.querySelector('[data-selected-total]');
-    const button = cart.querySelector('#cart-checkout button');
+    const checkout = cart.querySelector('#cart-checkout');
+    const button = checkout.querySelector('button');
+    const errors = cart.querySelector('[data-checkout-errors]');
     const hint = cart.querySelector('[data-selection-hint]');
     const fees = cart.querySelector('[data-selection-fees]');
+    const savings = cart.querySelector('[data-cart-voucher-savings]');
+    const savingLabel = savings.querySelector('[data-cart-saving-label]');
+    const savingAmount = savings.querySelector('[data-cart-saving]');
+    const discountedRow = savings.querySelector('[data-cart-discounted-row]');
+    const discounted = savings.querySelector('[data-cart-discounted]');
     const format = new Intl.NumberFormat('vi-VN');
-    const update = () => {
+    let selected = null;
+    let subtotal = 0;
+    const voucher = setupVoucher(cart.querySelector('[data-voucher-url]'), checkout, {
+        selectedItems: () => selected,
+        changed(quote, pending) {
+            const savedShipping = quote?.shipping_discount ?? 0;
+            const discount = quote?.discount_amount ?? 0;
+            const quotedSubtotal = quote?.subtotal ?? subtotal;
+            totalLabel.textContent = formatMoney(quotedSubtotal);
+            savings.hidden = discount + savedShipping === 0;
+            savingLabel.textContent = savedShipping ? 'Giảm phí giao hàng' : 'Giảm giá voucher';
+            savingAmount.textContent = '−' + formatMoney(discount + savedShipping);
+            discountedRow.hidden = !discount;
+            discounted.textContent = formatMoney(quotedSubtotal - discount);
+            button.disabled = !selected || pending || checkout.hasAttribute('aria-busy');
+        },
+    });
+    setupCheckoutSubmit(checkout, button, 'Đang chuẩn bị đơn hàng…', voucher.paint,
+        (messages) => showCheckoutErrors(errors, messages, voucher));
+
+    const update = (forceVoucher = false) => {
         let quantity = 0;
         let total = 0;
         let selectedDraft = false;
+        const entries = [];
         for (const row of cart.querySelectorAll('[data-cart-row]')) {
             const item = row.querySelector('[data-cart-item]');
             const input = row.querySelector('.quantity-form input[name="quantity"]');
@@ -23,13 +52,15 @@ document.querySelectorAll('[data-cart-selection]').forEach((cart) => {
                 quantity += lineQuantity;
                 total += lineTotal;
                 selectedDraft ||= input.value !== input.defaultValue;
+                entries.push([item.value, input.defaultValue, item.dataset.unitPrice]);
             }
         }
         quantityLabel.textContent = format.format(quantity);
-        totalLabel.textContent = formatMoney(total);
-        button.disabled = quantity === 0 || selectedDraft || cart.querySelector('form[aria-busy="true"]') !== null;
+        subtotal = total;
+        selected = quantity === 0 || selectedDraft || cart.querySelector('[data-ajax-action][aria-busy="true"]') ? null : entries;
         hint.hidden = quantity > 0;
         fees.hidden = quantity === 0;
+        voucher.sync(forceVoucher);
     };
     cart.querySelectorAll('[data-cart-summary]').forEach((summary) => { summary.hidden = false; });
     cart.addEventListener('change', (event) => {
@@ -49,7 +80,7 @@ document.querySelectorAll('[data-cart-selection]').forEach((cart) => {
         });
         form.addEventListener('submit', () => window.clearTimeout(timer));
     });
-    cart.addEventListener('cart:busy', update);
+    cart.addEventListener('cart:busy', () => update());
     cart.addEventListener('cart:updated', ({ detail }) => {
         if (detail.cart_item) {
             const { id, quantity, unit_price: unitPrice, regular_unit_price: regularPrice } = detail.cart_item;
@@ -83,6 +114,8 @@ document.querySelectorAll('[data-cart-selection]').forEach((cart) => {
         }
         update();
     });
-    window.addEventListener('pageshow', update);
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) update(true);
+    });
     update();
 });

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Trang này đang bảo trì | An Tâm Pharmacy</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     @php
         try {
             $interFont = Vite::asset('resources/fonts/InterVariable.woff2');
@@ -27,7 +28,7 @@
             min-height: 100dvh;
             margin: 0;
             place-items: center;
-            background: #f5f3ee;
+            background-color: #EDF0F3;
             color: #1d2420;
             font-family: Inter, system-ui, sans-serif;
         }

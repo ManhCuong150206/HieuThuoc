@@ -40,6 +40,9 @@
                     <div><dt>Tiền mặt</dt><dd>{{ $order->payments->contains('status', 'SUCCESS') ? 'Thành công' : ($cancelled ? 'Đã hủy' : 'Chưa hoàn tất') }}</dd></div>
                     <div><dt>Tạm tính</dt><dd>{{ number_format($order->subtotal, 0, ',', '.') }}đ</dd></div>
                     <div><dt>Phí vận chuyển</dt><dd>{{ number_format($order->shipping_fee, 0, ',', '.') }}đ</dd></div>
+                    @if ($order->voucher_code !== null)
+                        <div><dt>Mã giảm giá</dt><dd>{{ $order->voucher_code }}</dd></div>
+                    @endif
                     @if ($order->discount_amount > 0)
                         <div><dt>Giảm giá</dt><dd>−{{ number_format($order->discount_amount, 0, ',', '.') }}đ</dd></div>
                     @endif

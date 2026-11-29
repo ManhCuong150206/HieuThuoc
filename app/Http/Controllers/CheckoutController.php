@@ -8,26 +8,35 @@ use App\Models\Order;
 use App\Models\Promotion;
 use App\Services\CartService;
 use App\Services\OrderService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CheckoutController extends Controller
 {
-    public function select(SelectCheckoutItemsRequest $request, CartService $cart): RedirectResponse
+    public function select(SelectCheckoutItemsRequest $request, CartService $cart): RedirectResponse|JsonResponse
     {
         $data = $request->validated();
         $itemIds = array_map('intval', $data['items']);
 
         if (! $cart->containsItems($request->user(), $itemIds)) {
+            if ($request->expectsJson()) {
+                throw ValidationException::withMessages(['items' => 'Sản phẩm đã chọn thay đổi. Vui lòng kiểm tra lại giỏ hàng.']);
+            }
+
             return redirect()->route('cart.index')->withErrors(['items' => 'Sản phẩm đã chọn thay đổi. Vui lòng kiểm tra lại giỏ hàng.']);
         }
 
         $request->session()->put('checkout_item_ids', $itemIds);
         $request->session()->forget('checkout_token');
+        $request->session()->put('checkout_voucher_code', $data['voucher_code'] ?? null);
 
-        return redirect()->route('checkout.index');
+        return $request->expectsJson()
+            ? response()->json(['url' => route('checkout.index')])
+            : redirect()->route('checkout.index');
     }
 
     public function index(Request $request, CartService $cart): View|RedirectResponse
@@ -51,7 +60,7 @@ class CheckoutController extends Controller
 
         $subtotal = $items->sum->subtotal();
         $productSavings = $items->sum->regularSubtotal() - $subtotal;
-        $promotions = Promotion::availableAtCheckout()->where('applies_to_all_products', true)->orderBy('name')->get();
+        $promotions = Promotion::availableAtCheckout()->whereNull('code')->where('applies_to_all_products', true)->orderBy('name')->get();
         $promotionDiscounts = $promotions->mapWithKeys(fn (Promotion $promotion) => [
             $promotion->id => $promotion->discountForSubtotal($subtotal),
         ]);
@@ -64,10 +73,11 @@ class CheckoutController extends Controller
             'promotions' => $promotions,
             'promotionDiscounts' => $promotionDiscounts,
             'checkoutToken' => $request->session()->get('checkout_token'),
+            'voucherCode' => $request->old('voucher_code', $request->session()->get('checkout_voucher_code')),
         ]);
     }
 
-    public function store(PlaceOrderRequest $request, OrderService $orders): RedirectResponse
+    public function store(PlaceOrderRequest $request, OrderService $orders): RedirectResponse|JsonResponse
     {
         $data = $request->validated();
         abort_unless(hash_equals((string) $request->session()->get('checkout_token', ''), $data['checkout_token']), 419);
@@ -75,8 +85,11 @@ class CheckoutController extends Controller
         abort_if($itemIds === [], 419);
         $order = $orders->place($request->user(), $data, $data['checkout_token'], $itemIds);
         $request->session()->put('last_order_id', $order->id);
+        $request->session()->forget('checkout_voucher_code');
 
-        return redirect()->route('checkout.success', $order);
+        return $request->expectsJson()
+            ? response()->json(['url' => route('checkout.success', $order)])
+            : redirect()->route('checkout.success', $order);
     }
 
     public function success(Request $request, ?Order $order = null): View|RedirectResponse

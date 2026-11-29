@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Enums\AdminResource;
 use App\Models\Product;
 use App\Models\Promotion;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,12 @@ class ResourceService
             return;
         }
 
+        if ($resource === AdminResource::Vouchers) {
+            $this->saveVoucher(new Promotion, $data);
+
+            return;
+        }
+
         $class = $resource->model();
         $class::create($data);
     }
@@ -31,8 +38,10 @@ class ResourceService
     {
         DB::transaction(function () use ($resource, $record, $data): void {
             $model = $resource->query()->lockForUpdate()->findOrFail($record);
-            if ($model instanceof Promotion) {
+            if ($resource === AdminResource::Promotions) {
                 $this->savePromotion($model, $data);
+            } elseif ($resource === AdminResource::Vouchers) {
+                $this->saveVoucher($model, $data);
             } else {
                 $model->update($data);
             }
@@ -85,10 +94,9 @@ class ResourceService
 
     public function destroy(AdminResource $resource, int $record): void
     {
-        $class = $resource->model();
-        DB::transaction(function () use ($class, $record, $resource): void {
-            $model = $class::lockForUpdate()->findOrFail($record);
-            if ($resource === AdminResource::Products || $resource === AdminResource::Promotions) {
+        DB::transaction(function () use ($record, $resource): void {
+            $model = $resource->query()->lockForUpdate()->findOrFail($record);
+            if (in_array($resource, [AdminResource::Products, AdminResource::Promotions, AdminResource::Vouchers], true)) {
                 $model->update(['is_active' => false]);
             } elseif ($resource === AdminResource::Posts) {
                 $model->update(['status' => 'DRAFT']);
@@ -164,6 +172,24 @@ class ResourceService
         $promotion->fill($data)->save();
         if (array_key_exists('applies_to_all_products', $data)) {
             $promotion->products()->sync($ids);
+        }
+    }
+
+    private function saveVoucher(Promotion $voucher, array $data): void
+    {
+        $limit = array_key_exists('usage_limit', $data) ? $data['usage_limit'] : $voucher->usage_limit;
+        if ($limit !== null && $limit < $voucher->uses_count) {
+            throw ValidationException::withMessages(['usage_limit' => 'Giới hạn lượt dùng phải ít nhất bằng số lượt đã dùng.']);
+        }
+
+        $data['applies_to_all_products'] = true;
+        if ($data['discount_type'] === Promotion::TYPE_FREE_SHIPPING) {
+            $data['discount_percent'] = 0;
+        }
+        try {
+            $voucher->fill($data)->save();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['code' => 'Mã này đã được sử dụng cho một voucher khác.']);
         }
     }
 

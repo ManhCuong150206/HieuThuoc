@@ -15,7 +15,7 @@ class ProductController extends Controller
     public function index(CatalogFilterRequest $request, ?Category $category = null): View
     {
         $data = $request->validated();
-        $sort = $data['sort'] ?? 'name';
+        $sort = $data['sort'] ?? 'best_selling';
         $onSale = (bool) ($data['on_sale'] ?? false);
         $products = Product::forCatalog()
             ->when($onSale, fn (Builder $query) => $query->onSale())

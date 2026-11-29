@@ -74,8 +74,14 @@
                         <dt>Tạm tính</dt>
                         <dd data-selected-total aria-live="polite">0đ</dd>
                     </dl>
+                    <x-order-voucher form="cart-checkout" context="cart" />
+                    <dl class="summary-list" data-cart-voucher-savings hidden>
+                        <div><dt data-cart-saving-label></dt><dd data-cart-saving></dd></div>
+                        <div data-cart-discounted-row><dt>Sau giảm giá</dt><dd data-cart-discounted></dd></div>
+                    </dl>
                     <p class="checkout-note" data-selection-hint>Tích vào sản phẩm bạn muốn mua.</p>
-                    <p class="checkout-note" data-selection-fees hidden>Phí giao hàng và ưu đãi được tính tại bước thanh toán.</p>
+                    <p class="checkout-note" data-selection-fees hidden>Phí giao hàng được hiển thị ở bước thanh toán.</p>
+                    <p class="auth-field-error" role="alert" tabindex="-1" data-checkout-errors hidden></p>
                     <form id="cart-checkout" method="POST" action="{{ route('checkout.select') }}">
                         @csrf
                         <x-button type="submit" class="full-width">Tiến hành đặt hàng</x-button>

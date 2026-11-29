@@ -1,6 +1,57 @@
 <?php
 
+use App\Models\Post;
+
 return [
+    Post::CANCER_GUIDE_COVER => [
+        'title' => 'Hiểu về ung thư từ A–Z',
+        'topic' => 'Kiến thức sức khỏe',
+        'layout' => 'feature',
+        'summary' => 'Ung thư là tên gọi chung của nhiều bệnh. Bài viết giải thích cách ung thư phát triển, ai nên trao đổi về tầm soát và người bệnh có thể được hỗ trợ ra sao trong quá trình điều trị.',
+        'sections' => [
+            [
+                'id' => 'tong-quan',
+                'title' => 'Tổng quan về ung thư',
+                'text' => 'Ung thư bắt đầu khi các tế bào bất thường tăng sinh mất kiểm soát. Chúng có thể xâm lấn mô lân cận hoặc lan đến bộ phận khác của cơ thể. Sự lan rộng này được gọi là di căn.',
+            ],
+            [
+                'id' => 'cac-loai-ung-thu',
+                'title' => 'Các loại ung thư',
+                'text' => 'Tên gọi ung thư thường dựa vào cơ quan hoặc loại tế bào nơi bệnh bắt đầu. Ung thư vú, phổi, đại trực tràng và gan là những ví dụ. Bệnh bạch cầu là nhóm ung thư bắt đầu ở mô tạo máu. Xác định loại ung thư giúp bác sĩ lựa chọn phương pháp điều trị phù hợp.',
+            ],
+            [
+                'id' => 'tam-soat-ung-thu',
+                'title' => 'Tầm soát và phát hiện sớm',
+                'text' => 'Tầm soát nhằm phát hiện dấu hiệu của một số loại ung thư hoặc tổn thương tiền ung thư ở người chưa có triệu chứng. Ví dụ, xét nghiệm HPV có thể dùng để tầm soát ung thư cổ tử cung và chụp nhũ ảnh có thể dùng để tầm soát ung thư vú. Hãy hỏi cơ sở y tế về xét nghiệm và thời điểm phù hợp với tuổi, tiền sử gia đình và các yếu tố nguy cơ của bạn.',
+                'after' => 'Nếu nhận thấy thay đổi bất thường kéo dài, chẳng hạn như khối u mới xuất hiện, chảy máu bất thường hoặc sụt cân không rõ nguyên nhân, hãy đi khám để được đánh giá. Các triệu chứng này có thể do nhiều nguyên nhân.',
+            ],
+            [
+                'id' => 'phong-ngua-ung-thu',
+                'title' => 'Giảm nguy cơ ung thư',
+                'text' => 'Bạn có thể giảm nguy cơ bằng cách tránh thuốc lá và khói thuốc, hạn chế rượu bia, vận động đều đặn, duy trì cân nặng phù hợp và bảo vệ da khỏi tia UV. Tiêm vắc xin viêm gan B và HPV theo khuyến cáo giúp phòng các nhiễm trùng liên quan đến một số loại ung thư.',
+            ],
+            [
+                'id' => 'dieu-tri-ung-thu',
+                'title' => 'Điều trị ung thư',
+                'text' => 'Phác đồ phụ thuộc vào loại ung thư, mức độ lan rộng và sức khỏe của người bệnh. Tùy trường hợp, bác sĩ có thể đề xuất phẫu thuật, xạ trị, điều trị bằng thuốc hoặc kết hợp nhiều phương pháp. Người bệnh có thể hỏi về mục tiêu điều trị, tác dụng phụ và lịch theo dõi.',
+            ],
+            [
+                'id' => 'cham-soc-ho-tro',
+                'title' => 'Chăm sóc hỗ trợ',
+                'text' => 'Kiểm soát triệu chứng, tư vấn dinh dưỡng và hỗ trợ tâm lý có thể giúp cải thiện chất lượng cuộc sống trong thời gian điều trị. Người bệnh và gia đình có thể trao đổi với nhóm điều trị về những khó khăn trong sinh hoạt hằng ngày và các dịch vụ hỗ trợ phù hợp.',
+            ],
+        ],
+        'content' => "Ung thư là tên gọi chung của nhiều bệnh xảy ra khi tế bào bất thường tăng sinh mất kiểm soát. Phát hiện sớm có thể cải thiện kết quả điều trị đối với nhiều loại ung thư.\n\nTầm soát áp dụng cho một số loại ung thư ở người chưa có triệu chứng. Tuổi và các yếu tố nguy cơ giúp nhân viên y tế xác định ai nên tầm soát. Điều trị và chăm sóc hỗ trợ được lựa chọn theo tình trạng của từng người bệnh.",
+        'source_name' => 'Tổ chức Y tế Thế giới (WHO) — Tổng quan về ung thư',
+        'source_url' => 'https://www.who.int/news-room/fact-sheets/detail/cancer',
+        'extra_sources' => [
+            'WHO — Hướng dẫn về tầm soát ung thư' => 'https://www.who.int/publications/i/item/9789289057561',
+            'Viện Ung thư Quốc gia Hoa Kỳ (NCI) — Các dấu hiệu và triệu chứng' => 'https://www.cancer.gov/about-cancer/diagnosis-staging/symptoms',
+        ],
+        'photo_alt' => 'Kỹ thuật viên quan sát mẫu qua kính hiển vi trong phòng nghiên cứu ung thư',
+        'photo_credit' => 'National Cancer Institute (Unsplash)',
+        'photo_url' => 'https://unsplash.com/photos/man-looking-at-microscope-rHfsPolwIgk',
+    ],
     '/images/health/walking.jpg' => [
         'title' => 'Đi bộ nhanh bao nhiêu phút mỗi tuần?',
         'topic' => 'Vận động',

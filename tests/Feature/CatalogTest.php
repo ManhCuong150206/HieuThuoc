@@ -27,25 +27,30 @@ class CatalogTest extends TestCase
 
     public function test_header_and_home_use_database_categories(): void
     {
-        $response = $this->get('/')->assertOk()->assertSee('aria-controls="header-category-list"', false)
+        $response = $this->get('/')->assertOk()->assertSee('aria-controls="header-drawer"', false)
+            ->assertSee(asset('images/logo2.png'), false)
             ->assertSee('Thuốc không kê đơn')->assertSee('Danh mục trống')
             ->assertSee('href="'.route('categories.show', 2).'"', false)
-            ->assertDontSee('id="san-pham-giam-gia"', false)
+            ->assertSee('id="san-pham-giam-gia"', false)
+            ->assertSee('href="'.route('sale.index').'">Xem tất cả', false)
+            ->assertSee('Chưa có sản phẩm đang giảm giá.')
             ->assertSee('Chưa có sản phẩm bán chạy.')->assertDontSee('Sản phẩm ngừng bán');
 
         preg_match('~<ul[^>]*id="header-category-list"[^>]*>(.*?)</ul>~s', $response->getContent(), $menu);
         preg_match_all('~href="([^"]+)"~', $menu[1] ?? '', $links);
         $this->assertSame([
+            route('products.index'),
             route('categories.show', 1),
             route('categories.show', 2),
             route('categories.show', 3),
+            route('posts.index'),
         ], $links[1]);
 
         DB::table('categories')->insert(['id' => 9, 'name' => 'Danh mục mới thêm trong DB']);
         $this->get('/san-pham')->assertSee('Danh mục mới thêm trong DB');
     }
 
-    public function test_home_previews_current_sale_products_and_links_to_the_filtered_catalog(): void
+    public function test_home_previews_current_sale_products_and_links_to_the_sale_page(): void
     {
         $offer = Promotion::create([
             'name' => 'Giảm giá đang chạy', 'discount_percent' => 20,
@@ -58,30 +63,40 @@ class CatalogTest extends TestCase
         $expired->products()->attach(2);
 
         $this->get('/')->assertOk()
-            ->assertSeeInOrder(['Sản phẩm đang giảm giá', 'Sản phẩm DB A', '20.000đ', '16.000đ', 'Sản phẩm bán chạy'])
+            ->assertSeeInOrder(['Flash Sale', 'Sản phẩm DB A', '20.000đ', '16.000đ', 'Sản phẩm bán chạy'])
             ->assertDontSee('5 mục thông tin trên mỗi sản phẩm')
             ->assertDontSee('Sản phẩm DB B')->assertDontSee('Sản phẩm ngừng bán')
-            ->assertSee('href="'.route('products.index', ['on_sale' => 1]).'"', false);
+            ->assertSee('href="'.route('sale.index').'">Xem tất cả', false);
 
         foreach (range(5, 11) as $id) {
             DB::table('products')->insert(['id' => $id, 'category_id' => 1, 'name' => 'Sản phẩm '.$id, 'price' => 10000]);
         }
         $offer->products()->attach(range(5, 11));
-        $this->get('/')->assertOk()->assertViewHas('saleProducts', fn ($products) => $products->count() === 4);
+        $this->get('/')->assertOk()->assertViewHas('saleProducts', fn ($products) => $products->count() === 6);
         $this->get('/san-pham?on_sale=1&sort=price_asc')->assertOk()
             ->assertSee('Sản phẩm đang giảm giá')->assertDontSee('Sản phẩm DB B')
             ->assertViewHas('products', fn ($products) => $products->total() === 8
                 && str_contains($products->nextPageUrl(), 'on_sale=1'));
         $this->get('/san-pham?on_sale=1&sort=price_asc&page=2')->assertOk()
             ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [11, 1]);
+
+        $this->get(route('sale.index'))->assertOk()->assertViewIs('pages.sale')
+            ->assertSee(asset('images/banner/bannerSale.png'), false)
+            ->assertViewHas('products', fn ($products) => $products->total() === 8
+                && $products->pluck('id')->all() === [11, 10, 9, 8, 7, 6, 5, 1]);
+
+        $offer->products()->attach(3);
+        $this->get(route('sale.index', 2))->assertOk()
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [3]);
+        $this->get(route('sale.index', 3))->assertOk()->assertSee('Chưa có sản phẩm đang giảm giá.');
     }
 
-    public function test_home_ranks_active_products_by_units_in_fulfilled_orders(): void
+    public function test_home_and_catalog_rank_active_products_by_units_in_fulfilled_orders(): void
     {
         $user = User::factory()->create();
         $orders = [
-            'DELIVERED' => [1 => 2, 2 => 4, 4 => 20],
-            'COMPLETED' => [1 => 3],
+            'DELIVERED' => [1 => 5, 2 => 2, 4 => 20],
+            'COMPLETED' => [2 => 4],
             'CANCELLED' => [3 => 10],
         ];
         foreach ($orders as $status => $quantities) {
@@ -98,8 +113,15 @@ class CatalogTest extends TestCase
             }
         }
 
-        $this->get('/')->assertOk()->assertSeeInOrder(['Sản phẩm bán chạy', 'Sản phẩm DB A', 'Sản phẩm DB B'])
-            ->assertViewHas('bestSellers', fn ($products) => $products->pluck('id')->all() === [1, 2]);
+        $this->get('/')->assertOk()->assertSeeInOrder(['Sản phẩm bán chạy', 'Sản phẩm DB B', 'Sản phẩm DB A'])
+            ->assertViewHas('bestSellers', fn ($products) => $products->pluck('id')->all() === [2, 1]);
+
+        $this->get('/san-pham')->assertOk()
+            ->assertSee('value="best_selling" aria-current="true"', false)
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [2, 1, 3]);
+        $this->get('/danh-muc/1?sort=best_selling&q=DB')->assertOk()
+            ->assertSee('name="q" value="DB"', false)
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [2, 1]);
     }
 
     public function test_category_only_displays_its_available_database_products(): void

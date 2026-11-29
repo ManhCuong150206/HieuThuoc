@@ -41,14 +41,7 @@
             @if ($product->used_for)<p>{{ $product->used_for }}</p>@endif
         </div>
     </section>
-    <section class="product-information" aria-labelledby="product-information-title">
-        <h2 id="product-information-title">Thông tin sản phẩm</h2>
-        @forelse (collect(['Thành phần' => $product->composition, 'Công dụng' => $product->used_for, 'Cách dùng' => $product->how_to_use, 'Chống chỉ định' => $product->contraindications, 'Tác dụng phụ' => $product->side_effects])->filter() as $label => $content)
-            <div><h3>{{ $label }}</h3><p>{{ $content }}</p></div>
-        @empty
-            <p>Thông tin chi tiết đang được cập nhật.</p>
-        @endforelse
-    </section>
+    @include('pages.products.information')
     @include('pages.products.reviews')
     @if ($relatedProducts->isNotEmpty())
         <x-section-title title="Sản phẩm cùng danh mục" />

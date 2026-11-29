@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Checkout;
 
+use App\Models\Promotion;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SelectCheckoutItemsRequest extends FormRequest
@@ -11,6 +12,7 @@ class SelectCheckoutItemsRequest extends FormRequest
         return [
             'items' => ['required', 'array', 'min:1'],
             'items.*' => ['required', 'integer', 'min:1', 'distinct'],
+            'voucher_code' => ['nullable', 'string', 'regex:'.Promotion::CODE_PATTERN],
         ];
     }
 

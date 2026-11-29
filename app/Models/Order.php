@@ -16,7 +16,7 @@ class Order extends Model
 
     protected $dateFormat = 'Y-m-d';
 
-    protected $fillable = ['order_code', 'user_id', 'recipient_name', 'recipient_phone', 'shipping_address', 'subtotal', 'promotion_id', 'discount_amount', 'shipping_fee', 'total_amount', 'payment_method', 'status', 'created_at'];
+    protected $fillable = ['order_code', 'user_id', 'recipient_name', 'recipient_phone', 'shipping_address', 'subtotal', 'promotion_id', 'voucher_code', 'discount_amount', 'shipping_fee', 'total_amount', 'payment_method', 'status', 'created_at'];
 
     protected function casts(): array
     {

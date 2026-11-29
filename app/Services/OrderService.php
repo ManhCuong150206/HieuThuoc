@@ -34,7 +34,7 @@ class OrderService
         'SHIPPING' => ['DELIVERED'],
     ];
 
-    public function __construct(private CartService $cart, private OrderMailService $mail) {}
+    public function __construct(private CartService $cart, private OrderMailService $mail, private VoucherService $vouchers) {}
 
     public function place(Account $account, array $data, string $token, array $itemIds): Order
     {
@@ -72,8 +72,17 @@ class OrderService
             }
             $promotion = null;
             $discount = 0;
-            if (! empty($data['promotion_id'])) {
-                $promotion = Promotion::availableAtCheckout()->whereKey($data['promotion_id'])
+            $shippingFee = self::SHIPPING_FEE;
+            $voucherCode = null;
+            if (isset($data['voucher_code'])) {
+                $promotion = $this->vouchers->resolve($data['voucher_code'], $subtotal, lock: true);
+                $discounts = $promotion->orderDiscounts($subtotal, $shippingFee);
+                $discount = $discounts['discount_amount'];
+                $shippingFee -= $discounts['shipping_discount'];
+                $voucherCode = $promotion->code;
+                $promotion->increment('uses_count');
+            } elseif (! empty($data['promotion_id'])) {
+                $promotion = Promotion::availableAtCheckout()->whereNull('code')->whereKey($data['promotion_id'])
                     ->lockForUpdate()->first();
                 if (! $promotion) {
                     throw ValidationException::withMessages(['promotion_id' => 'Ưu đãi không còn hiệu lực.']);
@@ -89,7 +98,7 @@ class OrderService
                 'order_code' => $code, 'recipient_name' => $data['recipient_name'],
                 'recipient_phone' => $data['recipient_phone'], 'shipping_address' => $data['shipping_address'],
                 'subtotal' => $subtotal, 'promotion_id' => $promotion?->id, 'discount_amount' => $discount,
-                'shipping_fee' => self::SHIPPING_FEE, 'total_amount' => $subtotal - $discount + self::SHIPPING_FEE,
+                'voucher_code' => $voucherCode, 'shipping_fee' => $shippingFee, 'total_amount' => $subtotal - $discount + $shippingFee,
                 'payment_method' => 'COD', 'status' => 'CONFIRMED', 'created_at' => today(),
             ]);
             foreach ($items as $item) {

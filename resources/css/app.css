@@ -5,8 +5,10 @@
 @import './interface.css';
 @import './home.css';
 @import './catalog.css';
+@import './sale.css';
 @import './transactions.css';
 @import './health-news.css';
+@import './about.css';
 @import './admin.css';
 
 @source '../views/**/*.blade.php';
@@ -30,7 +32,6 @@
 
 /* Layout rhythm and the names the motion layer (public/assets/motion) reads; all values come from @theme. */
 :root {
-    --nav: 76px;
     --padt: 120px;
     --padb: 72px;
     --hgap: 48px;
@@ -67,7 +68,6 @@
 
 @media (max-width: 639px) {
     :root {
-        --nav: 64px;
         --padt: 96px;
         --padb: 48px;
         --hgap: 40px;

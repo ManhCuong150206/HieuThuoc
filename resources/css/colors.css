@@ -1,5 +1,6 @@
 @theme static {
-    --color-paper: #f5f3ee;        /* page ground */
+    --color-page-background: #EDF0F3;
+    --color-paper: #f5f3ee;        /* warm neutral */
     --color-stone: #ebe7df;        /* second ground, picture frames */
     --color-surface: #ffffff;      /* cards, fields, panels */
     --color-ink: #1d2420;          /* text, 15:1 on paper */

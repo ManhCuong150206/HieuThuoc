@@ -11,19 +11,41 @@ use Illuminate\View\View;
 
 class OrderController extends Controller
 {
+    private const FILTERS = [
+        'all' => 'Tất cả',
+        'shipping' => 'Đang giao',
+        'delivered' => 'Đã giao',
+        'cancelled' => 'Đã hủy',
+    ];
+
     public function index(Request $request): View
     {
         $account = $request->user();
         $profile = $account->profile;
-        $orders = Order::with(['items' => fn ($items) => $items->orderBy('id'), 'items.product', 'items.review'])
-            ->where('user_id', $profile?->id)
-            ->orderByDesc('created_at')->orderByDesc('id')->paginate(10, pageName: 'orders_page');
+        $status = $request->query('status');
+        $filter = is_string($status) && isset(self::FILTERS[$status]) ? $status : 'all';
+        $query = Order::with(['items' => fn ($items) => $items->orderBy('id'), 'items.product', 'items.review'])
+            ->where('user_id', $profile?->id);
+
+        match ($filter) {
+            'shipping' => $query->where('status', 'SHIPPING'),
+            'delivered' => $query->fulfilled(),
+            'cancelled' => $query->where('status', 'CANCELLED'),
+            default => $query,
+        };
+
+        $orders = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(10, pageName: 'orders_page');
+        if ($filter !== 'all') {
+            $orders->appends(['status' => $filter]);
+        }
 
         return view('pages.account.orders', [
             'account' => $account,
             'profile' => $profile,
             'orders' => $orders,
-            'statusLabels' => OrderService::STATUS_LABELS,
+            'filters' => self::FILTERS,
+            'filter' => $filter,
+            'statusLabels' => array_replace(OrderService::STATUS_LABELS, ['COMPLETED' => 'Đã giao']),
         ]);
     }
 

@@ -20,16 +20,13 @@
         <section class="catalog-results" aria-label="Danh sách sản phẩm">
             <div class="catalog-sort">
                 <p>{{ $products->total() }} sản phẩm</p>
-                <form class="catalog-sort-form" method="GET" action="{{ $category ? route('categories.show', $category) : route('products.index') }}">
+                <form class="catalog-sort-form" method="GET" action="{{ $category ? route('categories.show', $category) : route('products.index') }}" aria-labelledby="catalog-sort-label">
                     @if ($onSale)<input type="hidden" name="on_sale" value="1">@endif
-                    @if ($search)<input type="hidden" name="q" value="{{ $search }}">@endif
-                    <label for="catalog-sort">Sắp xếp</label>
-                    <select id="catalog-sort" name="sort">
-                        <option value="name" @selected($sort === 'name')>Tên A–Z</option>
-                        <option value="price_asc" @selected($sort === 'price_asc')>Giá tăng dần</option>
-                        <option value="price_desc" @selected($sort === 'price_desc')>Giá giảm dần</option>
-                    </select>
-                    <button type="submit">Áp dụng</button>
+                    @if ($search !== '')<input type="hidden" name="q" value="{{ $search }}">@endif
+                    <span id="catalog-sort-label">Sắp xếp theo:</span>
+                    @foreach (['best_selling' => 'Bán chạy', 'price_asc' => 'Giá thấp', 'price_desc' => 'Giá cao'] as $value => $label)
+                        <button type="submit" name="sort" value="{{ $value }}" aria-current="{{ $sort === $value ? 'true' : 'false' }}">{{ $label }}</button>
+                    @endforeach
                 </form>
             </div>
             @if ($products->isEmpty())

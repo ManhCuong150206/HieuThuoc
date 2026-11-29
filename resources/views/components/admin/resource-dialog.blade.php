@@ -4,6 +4,7 @@
     'products' => 'Thêm sản phẩm',
     'categories' => 'Thêm danh mục',
     'promotions' => 'Thêm khuyến mãi',
+    'vouchers' => 'Thêm voucher',
     'posts' => 'Thêm bài viết',
 })
 

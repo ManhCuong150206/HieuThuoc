@@ -44,6 +44,69 @@ function parseResults(html) {
     return template.content;
 }
 
+function syncVoucherFields(form) {
+    const type = form.querySelector('[data-admin-voucher-type]');
+    if (!type) return;
+
+    const freeShipping = type.value === 'free_shipping';
+    const percent = form.querySelector('[data-admin-voucher-percent]');
+
+    percent.hidden = freeShipping;
+    percent.querySelector('input').disabled = freeShipping;
+}
+
+document.addEventListener('change', (event) => {
+    if (event.target.matches('[data-admin-voucher-type]')) syncVoucherFields(event.target.form);
+});
+
+document.querySelectorAll('[data-admin-offer-form]').forEach((form) => {
+    syncVoucherFields(form);
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        if (button.disabled) return;
+        button.disabled = true;
+        const { data, errors } = await sendAdminForm(form);
+        if (data) {
+            window.location.assign(data.url);
+            return;
+        }
+        button.disabled = false;
+        for (const [name] of Object.entries(errors)) {
+            form.elements.namedItem(name)?.setAttribute('aria-invalid', 'true');
+        }
+        showFeedback(Object.values(errors).flat().join(' '), { error: true });
+    });
+});
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!form.matches('[data-admin-offer-disable]')) return;
+    event.preventDefault();
+    const results = form.closest('[data-admin-resource-results]');
+    if (results.hasAttribute('aria-busy') || !window.confirm('Ngừng sử dụng ưu đãi này?')) return;
+
+    results.setAttribute('aria-busy', 'true');
+    const button = form.querySelector('button');
+    const label = button.textContent;
+    button.textContent = 'Đang lưu…';
+    button.disabled = true;
+    const { data, errors } = await sendAdminForm(form);
+    results.removeAttribute('aria-busy');
+    button.disabled = false;
+    button.textContent = label;
+    const nextResults = data && parseResults(data.html).querySelector('[data-admin-resource-results]');
+    if (!nextResults) {
+        showFeedback(errors ? Object.values(errors).flat()[0] : saveError, { error: true });
+        return;
+    }
+    const edit = form.parentElement.querySelector('[data-admin-edit-open]');
+    results.replaceWith(nextResults);
+    nextResults.querySelector('[data-admin-edit-open="' + edit.dataset.adminEditOpen + '"]')?.focus({ preventScroll: true });
+    window.history.replaceState(window.history.state, '', data.url);
+    showFeedback(data.message);
+});
+
 const dialog = document.getElementById('resource-create-dialog');
 if (dialog) {
     const trigger = document.querySelector('[data-admin-create-open]');
@@ -61,6 +124,46 @@ if (dialog) {
     let createAction = form.action;
     let editLink = null;
     let editRequest = null;
+    syncVoucherFields(form);
+
+    const offerSearch = document.querySelector('[data-admin-offer-search]');
+    if (offerSearch) {
+        const search = offerSearch.elements.q;
+        async function loadOffers(url, focusResults) {
+            const results = document.querySelector('[data-admin-resource-results]');
+            if (results.hasAttribute('aria-busy')) return;
+            results.setAttribute('aria-busy', 'true');
+            const { data, errors } = await requestAdmin(url);
+            results.removeAttribute('aria-busy');
+            const next = data && parseResults(data.html).querySelector('[data-admin-resource-results]');
+            if (!next) {
+                showFeedback(errors ? Object.values(errors).flat()[0] : 'Chưa tải được danh sách. Vui lòng thử lại.', { error: true });
+                return;
+            }
+            results.replaceWith(next);
+            window.history.replaceState(window.history.state, '', data.url);
+            const current = new URL(data.url);
+            search.value = search.defaultValue = current.searchParams.get('q') ?? '';
+            createAction = form.action = data.url;
+            if (focusResults) {
+                next.tabIndex = -1;
+                next.focus({ preventScroll: true });
+            }
+        }
+
+        offerSearch.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const url = new URL(offerSearch.action);
+            url.search = new URLSearchParams(new FormData(offerSearch));
+            loadOffers(url.href, false);
+        });
+        document.addEventListener('click', (event) => {
+            const link = event.target.closest('[data-admin-resource-results] .pagination a');
+            if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            loadOffers(link.href, true);
+        });
+    }
 
     function clearErrors() {
         errorList.hidden = true;
@@ -81,7 +184,9 @@ if (dialog) {
         errorList.focus();
     }
 
-    trigger.addEventListener('click', () => dialog.showModal());
+    trigger.addEventListener('click', () => {
+        if (!offerSearch || !document.querySelector('[data-admin-resource-results][aria-busy]')) dialog.showModal();
+    });
     closeButtons.forEach((button) => button.addEventListener('click', () => dialog.close()));
     dialog.addEventListener('close', () => {
         if (editLink) {
@@ -97,6 +202,7 @@ if (dialog) {
             title.textContent = createTitle;
             form.action = createAction;
             content.replaceChildren(...createFields);
+            syncVoucherFields(form);
             fields.scrollTop = 0;
             (opener || trigger).focus({ preventScroll: true });
         } else {
@@ -116,7 +222,7 @@ if (dialog) {
         const link = event.target.closest('[data-admin-edit-open]');
         if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        if (dialog.open) return;
+        if (dialog.open || (offerSearch && document.querySelector('[data-admin-resource-results][aria-busy]'))) return;
 
         editLink = link;
         const request = new AbortController();
@@ -140,6 +246,7 @@ if (dialog) {
 
         content.replaceChildren(parseResults(data.html));
         setupPromotionProducts(content.querySelector('[data-promotion-products]'));
+        syncVoucherFields(form);
         form.action = data.url;
         method.disabled = false;
         submit.disabled = false;
@@ -185,6 +292,7 @@ if (dialog) {
             search.value = search.defaultValue = '';
             form.action = createAction;
             form.reset();
+            syncVoucherFields(form);
             content.querySelector('[name="applies_to_all_products"]')?.dispatchEvent(new Event('change', { bubbles: true }));
             fields.scrollTop = 0;
         }

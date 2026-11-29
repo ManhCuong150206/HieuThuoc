@@ -2,23 +2,30 @@
 @section('title', $accountPageTitle)
 
 @section('content')
-    <div class="site-container page-stack">
-        <header class="page-title">
-            <x-section-title :title="$accountPageTitle" :level="1" />
-            <x-breadcrumb :items="[['label' => $accountPageTitle]]" />
-        </header>
+    <div class="site-container account-page" data-ui>
+        <x-breadcrumb :items="request()->routeIs('account.orders')
+            ? [['label' => 'Tài khoản', 'href' => route('account.index')], ['label' => $accountPageTitle]]
+            : [['label' => $accountPageTitle]]" />
         <div class="account-layout">
             <aside class="account-nav">
-                <div class="account-avatar"><x-icon name="account-user" :size="40" /></div>
                 <div class="account-identity">
-                    <strong>{{ $profile?->full_name ?: $account->username }}</strong>
-                    <span>{{ $profile?->email ?: 'Chưa cập nhật thông tin cá nhân' }}</span>
+                    <div class="account-avatar"><x-icon name="account-user" :size="28" /></div>
+                    <div>
+                        <strong>{{ $profile?->full_name ?: $account->username }}</strong>
+                        @if ($contact = $profile?->phone ?: $profile?->email)
+                            <span>{{ $contact }}</span>
+                        @endif
+                    </div>
                 </div>
                 <nav class="account-links" aria-label="Điều hướng tài khoản">
-                    <x-button :variant="request()->routeIs('account.index') ? 'primary' : 'outline'"
-                        :href="route('account.index')" :aria-current="request()->routeIs('account.index') ? 'page' : null">Thông tin cá nhân</x-button>
-                    <x-button :variant="request()->routeIs('account.orders') ? 'primary' : 'outline'"
-                        :href="route('account.orders')" :aria-current="request()->routeIs('account.orders') ? 'page' : null">Đơn hàng của tôi</x-button>
+                    <a href="{{ route('account.index') }}" @if (request()->routeIs('account.index')) aria-current="page" @endif>
+                        <x-icon name="account-user" :size="18" />
+                        <span>Thông tin cá nhân</span>
+                    </a>
+                    <a href="{{ route('account.orders') }}" @if (request()->routeIs('account.orders')) aria-current="page" @endif>
+                        <x-icon name="bag" :size="18" />
+                        <span>Đơn hàng của tôi</span>
+                    </a>
                 </nav>
             </aside>
             <div class="account-content">

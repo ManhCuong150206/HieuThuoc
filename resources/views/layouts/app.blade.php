@@ -12,15 +12,16 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="@yield('title', 'Nhà thuốc trực tuyến') | An Tâm Pharmacy">
     <meta property="og:description" content="@yield('description', 'An Tâm Pharmacy bán thuốc không kê đơn, vitamin và đồ chăm sóc cá nhân trực tuyến, giao tận nhà với phí 25.000đ mỗi đơn.')">
-    <meta property="og:image" content="{{ asset('images/logo.png') }}">
+    <meta property="og:image" content="{{ asset('images/logo2.png') }}">
     <meta name="twitter:card" content="summary_large_image">
     {{-- <link rel="canonical"> waits for the shop's own domain --}}
-    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="{{ asset('assets/motion/motion.css') }}">
     @stack('styles')
     <script>
-        document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--color-paper').trim();
+        document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement)
+            .getPropertyValue('{{ request()->routeIs('home') ? '--color-paper' : '--color-page-background' }}').trim();
         document.documentElement.classList.add('m-enter', 'mo-js');
         setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700);
         setTimeout(() => document.documentElement.classList.add('mo-safe'), 2500)
@@ -55,6 +56,12 @@
     @unless (request()->routeIs('admin.*'))
         @include('partials.footer')
     @endunless
+    <button type="button" class="back-to-top" data-back-to-top aria-label="Về đầu trang" hidden>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5m-6 6 6-6 6 6" />
+        </svg>
+    </button>
     @stack('scripts')
     <div class="ajax-feedback" data-ajax-feedback data-login-url="{{ route('login') }}"
         data-cart-url="{{ route('cart.index') }}"

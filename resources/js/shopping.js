@@ -82,6 +82,10 @@ const sendShoppingRequest = async (form, body, cart) => {
             return;
         }
         updateCartCount(data.cart_quantity);
+        if (data.url) {
+            window.location.assign(data.url);
+            return;
+        }
         cart?.dispatchEvent(new CustomEvent('cart:updated', { detail: data }));
         showFeedback(data.message || 'Đã lưu thành công.');
     } catch {
@@ -96,13 +100,11 @@ const sendShoppingRequest = async (form, body, cart) => {
 document.addEventListener('submit', (event) => {
     const form = event.target;
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.matches('[data-ajax-action="cart"]')) return;
-    // Buy now keeps its normal navigation to checkout.
-    if (event.submitter?.name === 'buy_now') return;
     event.preventDefault();
     if (form.dataset.busy === 'true') return;
 
     const cart = form.closest('[data-cart-selection]');
-    const body = new FormData(form);
+    const body = new FormData(form, event.submitter);
     const quantityInput = form.matches('.quantity-form') ? form.elements.quantity : null;
     const buttons = Array.from(form.querySelectorAll('button[type="submit"]'), (button) => ({
         button, disabled: button.disabled, text: button.textContent,

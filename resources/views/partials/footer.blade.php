@@ -1,4 +1,4 @@
-<footer class="site-footer" id="lien-he">
+<footer class="site-footer">
     <div class="site-container wrap">
         <div class="footer-directory">
             <div class="footer-columns">
@@ -16,11 +16,10 @@
                     </div>
                     <div class="footer-col">
                         <h3>Về An Tâm</h3>
-                        {{-- Giới thiệu, Liên hệ và Thông tin nhà thuốc chưa có trang riêng nên chưa gắn link. --}}
                         <ul>
-                            <li class="footer-plain">Giới thiệu</li>
-                            <li class="footer-plain">Liên hệ</li>
-                            <li class="footer-plain">Thông tin nhà thuốc</li>
+                            <li>
+                                <a href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif>Giới thiệu</a>
+                            </li>
                         </ul>
                     </div>
                 </div>
@@ -30,7 +29,7 @@
     <div class="footer-bottom">
         <div class="site-container footer-legal">
             <p>© {{ now()->year }} An Tâm Pharmacy</p>
-
+            @yield('footer-credit')
         </div>
     </div>
 </footer>

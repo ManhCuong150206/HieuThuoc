@@ -48,6 +48,7 @@
                 $selectedPromotion = old('promotion_id');
                 $selectedDiscount = is_numeric($selectedPromotion) ? ($promotionDiscounts[(int) $selectedPromotion] ?? 0) : 0;
             @endphp
+            <x-order-voucher :value="$voucherCode" :context="$checkoutToken" />
             @if ($promotions->isNotEmpty())
             <div class="ui-field">
                 <label for="promotion">Ưu đãi cho cả đơn</label>
@@ -60,17 +61,19 @@
             </div>
             @endif
             <dl class="summary-list">
-                <div><dt>Tạm tính</dt><dd>{{ number_format($subtotal, 0, ',', '.') }}đ</dd></div>
+                <div><dt>Tạm tính</dt><dd data-checkout-subtotal>{{ number_format($subtotal, 0, ',', '.') }}đ</dd></div>
                 @if ($productSavings > 0)
                     <div class="checkout-note"><dt>Đã giảm trên sản phẩm</dt><dd>{{ number_format($productSavings, 0, ',', '.') }}đ</dd></div>
                 @endif
-                <div><dt>Phí vận chuyển</dt><dd>{{ number_format($shippingFee, 0, ',', '.') }}đ</dd></div>
-                @if ($promotions->isNotEmpty())
-                    <div><dt>Giảm thêm cho đơn</dt><dd data-discount>{{ number_format($selectedDiscount, 0, ',', '.') }}đ</dd></div>
-                @endif
+                <div><dt>Phí vận chuyển</dt><dd data-checkout-shipping>{{ number_format($shippingFee, 0, ',', '.') }}đ</dd></div>
+                <div @if ($selectedDiscount === 0) hidden @endif data-checkout-discount>
+                    <dt data-checkout-discount-label>Giảm thêm cho đơn</dt>
+                    <dd data-discount>{{ number_format($selectedDiscount, 0, ',', '.') }}đ</dd>
+                </div>
             </dl>
             <dl class="summary-total"><dt>Tổng thanh toán</dt><dd data-total>{{ number_format($subtotal - $selectedDiscount + $shippingFee, 0, ',', '.') }}đ</dd></dl>
             <label class="check-label checkout-note"><input type="checkbox" name="terms" value="1" required @checked(old('terms'))> Tôi đồng ý với điều khoản mua hàng và chính sách bảo mật.</label>
+            <p class="auth-field-error" role="alert" tabindex="-1" data-checkout-errors hidden></p>
             <x-button type="submit" class="full-width" data-place-order>Xác nhận đặt hàng</x-button>
             <p class="checkout-note">Ưu đãi, giá và tồn kho được kiểm tra lại khi xác nhận.</p>
         </aside>

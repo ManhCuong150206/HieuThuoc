@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AdminResource;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveResourceRequest;
-use App\Models\Promotion;
 use App\Queries\Admin\ResourceQuery;
 use App\Services\Admin\ResourceService;
 use Illuminate\Http\JsonResponse;
@@ -20,10 +19,14 @@ class ResourceController extends Controller
 
     public function __construct(private ResourceService $resources, private ResourceQuery $listing) {}
 
-    public function index(Request $request, string $resource): View
+    public function index(Request $request, string $resource): View|JsonResponse
     {
         $definition = AdminResource::from($resource);
         $class = $definition->model();
+        if (in_array($definition, [AdminResource::Promotions, AdminResource::Vouchers], true) && $request->expectsJson()) {
+            return $this->resourceResponse($resource, '', $this->listContext($request));
+        }
+
         $data = $this->listContext($request, includePage: false);
 
         return view('pages.admin.resources', [
@@ -43,14 +46,14 @@ class ResourceController extends Controller
             return redirect()->route('admin.resources.index', ['resource' => 'products', 'them' => 1]);
         }
 
-        $model = $record ? $class::findOrFail($record) : new $class;
+        $model = $record ? $definition->query()->findOrFail($record) : new $class;
 
         $form = [
             'resource' => $resource, 'title' => $definition->label(),
             'record' => $model,
             'categories' => $this->listing->categories($definition),
             'promotionProducts' => $this->listing->promotionProducts($definition),
-            'assignedProductIds' => $model instanceof Promotion && $model->exists
+            'assignedProductIds' => $definition === AdminResource::Promotions && $model->exists
                 ? $model->products()->pluck('products.id')->all()
                 : [],
         ];
@@ -118,9 +121,16 @@ class ResourceController extends Controller
             : redirect()->route('admin.resources.index', $resource)->with('status', $message);
     }
 
-    public function destroy(string $resource, int $record): RedirectResponse
+    public function destroy(Request $request, string $resource, int $record): RedirectResponse|JsonResponse
     {
-        $this->resources->destroy(AdminResource::from($resource), $record);
+        $definition = AdminResource::from($resource);
+        $context = in_array($definition, [AdminResource::Promotions, AdminResource::Vouchers], true) && $request->expectsJson()
+            ? $this->listContext($request) : null;
+        $this->resources->destroy($definition, $record);
+
+        if ($context !== null) {
+            return $this->resourceResponse($resource, 'Đã ngừng ưu đãi.', $context);
+        }
 
         return back()->with('status', $resource === 'products'
             ? 'Đã ẩn sản phẩm.'

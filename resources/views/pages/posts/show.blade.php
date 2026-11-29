@@ -8,6 +8,9 @@
 @section('title', $post->title)
 @section('description', $summary)
 @section('content')
+@if (($guide['layout'] ?? null) === 'feature')
+    @include('pages.posts.feature')
+@else
 <article class="site-container health-article">
     <header class="health-head" data-enter>
         <div class="health-dateline">
@@ -99,4 +102,5 @@
         @include('pages.posts.comments')
     </div>
 </article>
+@endif
 @endsection

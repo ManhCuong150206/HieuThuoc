@@ -28,10 +28,13 @@ class CartController extends Controller
         $itemId = $cart->add($request->user(), $product->id, (int) $data['quantity']);
         $request->session()->forget('checkout_token');
 
-        if (! $request->expectsJson() && $request->boolean('buy_now')) {
+        if ($request->boolean('buy_now')) {
             $request->session()->put('checkout_item_ids', [$itemId]);
+            $request->session()->forget('checkout_voucher_code');
 
-            return redirect()->route('checkout.index');
+            return $request->expectsJson()
+                ? response()->json(['url' => route('checkout.index'), 'cart_quantity' => $cart->quantityFor($request->user())])
+                : redirect()->route('checkout.index');
         }
 
         return $this->mutationResponse($request, $cart, 'Đã thêm sản phẩm vào giỏ hàng.');
