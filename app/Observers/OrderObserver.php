@@ -16,10 +16,12 @@ class OrderObserver
         }
 
         $mailStatus = $order->status;
-        if ($mailStatus === 'COMPLETED' && $order->getOriginal('status') === 'SHIPPING') {
+        $previousStatus = $order->getOriginal('status');
+        if ($mailStatus === 'COMPLETED' && $previousStatus === 'SHIPPING') {
             $mailStatus = 'DELIVERED';
         }
-        if (! in_array($mailStatus, ['SHIPPING', 'DELIVERED'], true)) {
+        $confirmed = $previousStatus === 'PENDING' && $mailStatus === 'CONFIRMED';
+        if (! $confirmed && ! in_array($mailStatus, ['SHIPPING', 'DELIVERED'], true)) {
             return;
         }
 

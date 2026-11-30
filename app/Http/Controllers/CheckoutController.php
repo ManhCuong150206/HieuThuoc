@@ -8,6 +8,8 @@ use App\Models\Order;
 use App\Models\Promotion;
 use App\Services\CartService;
 use App\Services\OrderService;
+use App\Services\SePayClient;
+use App\Services\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +41,7 @@ class CheckoutController extends Controller
             : redirect()->route('checkout.index');
     }
 
-    public function index(Request $request, CartService $cart): View|RedirectResponse
+    public function index(Request $request, CartService $cart, SePayClient $sepay, VoucherService $vouchers): View|RedirectResponse
     {
         $profile = $request->user()->profile;
         if (! $profile) {
@@ -59,6 +61,16 @@ class CheckoutController extends Controller
         }
 
         $subtotal = $items->sum->subtotal();
+        $voucherCode = $request->old('voucher_code', $request->session()->get('checkout_voucher_code'));
+        $voucherQuote = null;
+        if (is_string($voucherCode) && $voucherCode !== '') {
+            try {
+                $voucherQuote = $vouchers->quote($voucherCode, $subtotal, OrderService::SHIPPING_FEE);
+            } catch (ValidationException) {
+                // The voucher control shows feedback for codes that are no longer valid.
+            }
+        }
+
         $productSavings = $items->sum->regularSubtotal() - $subtotal;
         $promotions = Promotion::availableAtCheckout()->whereNull('code')->where('applies_to_all_products', true)->orderBy('name')->get();
         $promotionDiscounts = $promotions->mapWithKeys(fn (Promotion $promotion) => [
@@ -73,7 +85,9 @@ class CheckoutController extends Controller
             'promotions' => $promotions,
             'promotionDiscounts' => $promotionDiscounts,
             'checkoutToken' => $request->session()->get('checkout_token'),
-            'voucherCode' => $request->old('voucher_code', $request->session()->get('checkout_voucher_code')),
+            'voucherCode' => $voucherCode,
+            'voucherQuote' => $voucherQuote,
+            'qrAvailable' => $sepay->configured(),
         ]);
     }
 
@@ -87,9 +101,11 @@ class CheckoutController extends Controller
         $request->session()->put('last_order_id', $order->id);
         $request->session()->forget('checkout_voucher_code');
 
+        $destination = $order->payment_method === 'QR' ? 'checkout.qr.show' : 'checkout.success';
+
         return $request->expectsJson()
-            ? response()->json(['url' => route('checkout.success', $order)])
-            : redirect()->route('checkout.success', $order);
+            ? response()->json(['url' => route($destination, $order)])
+            : redirect()->route($destination, $order);
     }
 
     public function success(Request $request, ?Order $order = null): View|RedirectResponse
@@ -101,7 +117,11 @@ class CheckoutController extends Controller
             return redirect()->route('account.orders');
         }
         abort_unless($order->belongsToAccount($request->user()), 404);
+        $order->load('payments');
+        if ($order->payment_method === 'QR' && $order->payments->contains('status', 'PENDING')) {
+            return redirect()->route('checkout.qr.show', $order);
+        }
 
-        return view('pages.checkout.success', ['order' => $order->load('items.product', 'payments'), 'statusLabels' => OrderService::STATUS_LABELS]);
+        return view('pages.checkout.success', ['order' => $order->load('items.product'), 'statusLabels' => OrderService::STATUS_LABELS]);
     }
 }

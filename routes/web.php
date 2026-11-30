@@ -3,11 +3,13 @@
 use App\Http\Controllers\Account\OrderController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\QrPaymentController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\VoucherController;
@@ -21,6 +23,7 @@ Route::get('/san-pham/{product}', [ProductController::class, 'show'])->whereNumb
 Route::get('/danh-muc/{category}', [ProductController::class, 'index'])->whereNumber('category')->name('categories.show');
 Route::get('/bai-viet', [PostController::class, 'index'])->name('posts.index');
 Route::get('/bai-viet/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
+Route::post('/chat/send', ChatController::class)->middleware('throttle:health-chat')->name('chat.send');
 
 Route::middleware(['auth', 'auth.session'])->group(function (): void {
     Route::get('/gio-hang', CartController::class)->name('cart.index');
@@ -32,6 +35,8 @@ Route::middleware(['auth', 'auth.session'])->group(function (): void {
     Route::post('/thanh-toan/ma-giam-gia', VoucherController::class)->middleware('throttle:60,1')->name('checkout.voucher');
     Route::post('/thanh-toan/chon-san-pham', [CheckoutController::class, 'select'])->name('checkout.select');
     Route::post('/thanh-toan', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('/thanh-toan/qr/{order}', [QrPaymentController::class, 'show'])->whereNumber('order')->name('checkout.qr.show');
+    Route::post('/thanh-toan/qr/{order}/trang-thai', [QrPaymentController::class, 'status'])->whereNumber('order')->name('checkout.qr.status');
     Route::get('/dat-hang-thanh-cong/{order?}', [CheckoutController::class, 'success'])->whereNumber('order')->name('checkout.success');
     Route::post('/don-hang/{order}/huy', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
     Route::post('/don-hang/{order}/xac-nhan-da-nhan', [OrderController::class, 'confirmDelivery'])->whereNumber('order')->name('orders.confirm-delivery');

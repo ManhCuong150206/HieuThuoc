@@ -1,0 +1,240 @@
+{
+ "url": "http://127.0.0.1:5301/.order-steps-check.html",
+ "views": {
+  "desktop": {
+   "width": 1440,
+   "height": 900,
+   "navH": 128,
+   "scrollHeight": 3807,
+   "screens": 4.23,
+   "sections": [
+    {
+     "n": 1,
+     "tag": "section",
+     "id": "",
+     "cls": "home-hero",
+     "top": 0,
+     "h": 1228,
+     "hScreens": 1.36,
+     "offGrid": 328,
+     "tiles": [
+      {
+       "file": "desktop-sec-01-a.jpg",
+       "scrollY": 0
+      },
+      {
+       "file": "desktop-sec-01-b.jpg",
+       "scrollY": 328
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "tag": "section",
+     "id": "danh-muc",
+     "cls": "at-cats",
+     "top": 1268,
+     "h": 283,
+     "hScreens": 0.31,
+     "offGrid": 283,
+     "tiles": [
+      {
+       "file": "desktop-sec-02-a.jpg",
+       "scrollY": 1268
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "tag": "section",
+     "id": "san-pham-ban-chay",
+     "cls": "at-best",
+     "top": 1624,
+     "h": 245,
+     "hScreens": 0.27,
+     "offGrid": 245,
+     "tiles": [
+      {
+       "file": "desktop-sec-03-a.jpg",
+       "scrollY": 1624
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "tag": "section",
+     "id": "goc-suc-khoe",
+     "cls": "home-section home-health",
+     "top": 1941,
+     "h": 794,
+     "hScreens": 0.88,
+     "offGrid": 794,
+     "tiles": [
+      {
+       "file": "desktop-sec-04-a.jpg",
+       "scrollY": 1941
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "tag": "section",
+     "id": "",
+     "cls": "home-section home-order-steps",
+     "top": 2735,
+     "h": 595,
+     "hScreens": 0.66,
+     "offGrid": 595,
+     "tiles": [
+      {
+       "file": "desktop-sec-05-a.jpg",
+       "scrollY": 2735
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "tag": "footer",
+     "id": "",
+     "cls": "site-footer at-footer",
+     "top": 3330,
+     "h": 477,
+     "hScreens": 0.53,
+     "offGrid": 477,
+     "tiles": [
+      {
+       "file": "desktop-sec-06-a.jpg",
+       "scrollY": 2907,
+       "cutTop": 423,
+       "height": 477
+      }
+     ]
+    }
+   ],
+   "consoleErrors": []
+  },
+  "mobile": {
+   "width": 390,
+   "height": 844,
+   "navH": 112,
+   "scrollHeight": 5475,
+   "screens": 6.49,
+   "sections": [
+    {
+     "n": 1,
+     "tag": "section",
+     "id": "",
+     "cls": "home-hero",
+     "top": 0,
+     "h": 1104,
+     "hScreens": 1.31,
+     "offGrid": 260,
+     "tiles": [
+      {
+       "file": "mobile-sec-01-a.jpg",
+       "scrollY": 0
+      },
+      {
+       "file": "mobile-sec-01-b.jpg",
+       "scrollY": 260
+      }
+     ]
+    },
+    {
+     "n": 2,
+     "tag": "section",
+     "id": "danh-muc",
+     "cls": "at-cats",
+     "top": 1120,
+     "h": 272,
+     "hScreens": 0.32,
+     "offGrid": 272,
+     "tiles": [
+      {
+       "file": "mobile-sec-02-a.jpg",
+       "scrollY": 1120
+      }
+     ]
+    },
+    {
+     "n": 3,
+     "tag": "section",
+     "id": "san-pham-ban-chay",
+     "cls": "at-best",
+     "top": 1440,
+     "h": 326,
+     "hScreens": 0.39,
+     "offGrid": 326,
+     "tiles": [
+      {
+       "file": "mobile-sec-03-a.jpg",
+       "scrollY": 1440
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "tag": "section",
+     "id": "goc-suc-khoe",
+     "cls": "home-section home-health",
+     "top": 1814,
+     "h": 1252,
+     "hScreens": 1.48,
+     "offGrid": 408,
+     "tiles": [
+      {
+       "file": "mobile-sec-04-a.jpg",
+       "scrollY": 1814
+      },
+      {
+       "file": "mobile-sec-04-b.jpg",
+       "scrollY": 2222
+      }
+     ]
+    },
+    {
+     "n": 5,
+     "tag": "section",
+     "id": "",
+     "cls": "home-section home-order-steps",
+     "top": 3066,
+     "h": 1041,
+     "hScreens": 1.23,
+     "offGrid": 197,
+     "tiles": [
+      {
+       "file": "mobile-sec-05-a.jpg",
+       "scrollY": 3066
+      },
+      {
+       "file": "mobile-sec-05-b.jpg",
+       "scrollY": 3263
+      }
+     ]
+    },
+    {
+     "n": 6,
+     "tag": "footer",
+     "id": "",
+     "cls": "site-footer at-footer",
+     "top": 4107,
+     "h": 1368,
+     "hScreens": 1.62,
+     "offGrid": 524,
+     "tiles": [
+      {
+       "file": "mobile-sec-06-a.jpg",
+       "scrollY": 4107
+      },
+      {
+       "file": "mobile-sec-06-b.jpg",
+       "scrollY": 4631
+      }
+     ]
+    }
+   ],
+   "consoleErrors": []
+  }
+ },
+ "at": "2026-11-30T09:31:32.573Z"
+}

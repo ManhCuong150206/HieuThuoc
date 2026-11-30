@@ -48,7 +48,7 @@ export function setupCheckoutSubmit(form, button, label, render, showErrors) {
     });
 }
 
-export function setupVoucher(section, form, { selectedItems, changed }) {
+export function setupVoucher(section, form, { selectedItems, initialQuote, changed }) {
     const toggle = section.querySelector('[data-voucher-toggle]');
     const selectedCode = section.querySelector('[data-voucher-selected]');
     const panel = section.querySelector('[data-voucher-options]');
@@ -60,12 +60,12 @@ export function setupVoucher(section, form, { selectedItems, changed }) {
     const key = section.dataset.voucherKey;
     const saved = window.history.state?.voucher;
     let code = saved?.key === key ? saved.code : applied.value;
-    let quote = null;
+    let quote = initialQuote?.code === code.toUpperCase() ? initialQuote : null;
     let request = null;
-    let selectionKey = null;
+    let selectionKey = quote ? JSON.stringify(selectedItems?.()) : null;
     let listRequest = null;
     let listKey;
-    let message = '';
+    let message = quote ? 'Đã áp dụng ' + quote.code + '.' : '';
     let invalid = false;
 
     const remember = (value) => {

@@ -12,6 +12,7 @@ document.querySelectorAll('[data-checkout]').forEach((form) => {
     const discountValue = form.querySelector('[data-discount]');
     const totalLabel = form.querySelector('[data-total]');
     const voucher = setupVoucher(form.querySelector('[data-voucher-url]'), form, {
+        initialQuote: JSON.parse(form.dataset.voucherQuote ?? 'null'),
         changed(quote, pending) {
             const busy = form.hasAttribute('aria-busy');
             if (promotion) {

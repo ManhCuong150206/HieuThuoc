@@ -3,12 +3,13 @@
 @section('content')
 <div class="site-container confirmation-area">
     @php($cancelled = $order->status === 'CANCELLED')
+    @php($paidByQr = $order->payment_method === 'QR' && $order->payments->contains('status', 'SUCCESS'))
     <header class="confirmation-card">
         @unless ($cancelled)
             <span class="success-mark" aria-hidden="true"><x-icon name="success-check" :size="28" /></span>
         @endunless
         <div>
-            <h1>{{ $cancelled ? 'Đơn hàng đã hủy' : 'Đặt hàng thành công!' }}</h1>
+            <h1>{{ $cancelled ? 'Đơn hàng đã hủy' : ($paidByQr ? 'Thanh toán thành công!' : 'Đặt hàng thành công!') }}</h1>
             <p class="confirmation-code">Mã đơn hàng <strong>{{ $order->order_code }}</strong></p>
         </div>
         <x-badge :variant="$cancelled ? 'muted' : 'pale'">{{ $statusLabels[$order->status] ?? $order->status }}</x-badge>
@@ -37,7 +38,10 @@
             <section class="checkout-panel" aria-labelledby="confirmation-payment-title">
                 <h2 id="confirmation-payment-title">Thanh toán</h2>
                 <dl class="confirmation-details">
-                    <div><dt>Tiền mặt</dt><dd>{{ $order->payments->contains('status', 'SUCCESS') ? 'Thành công' : ($cancelled ? 'Đã hủy' : 'Chưa hoàn tất') }}</dd></div>
+                    <div>
+                        <dt>{{ $order->payment_method === 'QR' ? 'Chuyển khoản QR' : 'Tiền mặt' }}</dt>
+                        <dd>{{ $order->payments->contains('status', 'SUCCESS') ? 'Thành công' : ($order->payments->contains('status', 'EXPIRED') ? 'Hết hạn' : ($cancelled ? 'Đã hủy' : 'Chưa hoàn tất')) }}</dd>
+                    </div>
                     <div><dt>Tạm tính</dt><dd>{{ number_format($order->subtotal, 0, ',', '.') }}đ</dd></div>
                     <div><dt>Phí vận chuyển</dt><dd>{{ number_format($order->shipping_fee, 0, ',', '.') }}đ</dd></div>
                     @if ($order->voucher_code !== null)

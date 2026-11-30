@@ -76,7 +76,7 @@
     <div class="profile-actions order-card-actions">
         <a class="text-action" href="{{ route('checkout.success', $order->id) }}">Thông tin thanh toán</a>
         <div class="profile-actions">
-            @if (in_array($order->status, ['PENDING', 'CONFIRMED', 'PROCESSING'], true))
+            @if (in_array('CANCELLED', \App\Services\OrderService::availableTransitions($order, customer: true), true))
                 <form method="POST" action="{{ route('orders.cancel', $order->id) }}">
                     @csrf
                     <x-button type="submit" variant="outline">Hủy đơn</x-button>

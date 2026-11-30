@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Promotion;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class CatalogTest extends TestCase
@@ -32,19 +33,31 @@ class CatalogTest extends TestCase
             ->assertSee('Thuốc không kê đơn')->assertSee('Danh mục trống')
             ->assertSee('href="'.route('categories.show', 2).'"', false)
             ->assertSee('id="san-pham-giam-gia"', false)
-            ->assertSee('href="'.route('sale.index').'">Xem tất cả', false)
             ->assertSee('Chưa có sản phẩm đang giảm giá.')
             ->assertSee('Chưa có sản phẩm bán chạy.')->assertDontSee('Sản phẩm ngừng bán');
+        $this->assertHomeFlashSaleLink($response);
 
-        preg_match('~<ul[^>]*id="header-category-list"[^>]*>(.*?)</ul>~s', $response->getContent(), $menu);
-        preg_match_all('~href="([^"]+)"~', $menu[1] ?? '', $links);
-        $this->assertSame([
-            route('products.index'),
+        $categoryLinks = [
             route('categories.show', 1),
             route('categories.show', 2),
             route('categories.show', 3),
-            route('posts.index'),
-        ], $links[1]);
+        ];
+        preg_match('~<ul[^>]*id="header-category-list"[^>]*>(.*?)</ul>~s', $response->getContent(), $menu);
+        preg_match_all('~href="([^"]+)"~', $menu[1] ?? '', $links);
+        $this->assertSame([route('products.index'), ...$categoryLinks], $links[1]);
+
+        preg_match('~<ul[^>]*class="home-shortcuts"[^>]*>(.*?)</ul>~s', $response->getContent(), $shortcuts);
+        preg_match_all('~href="([^"]+)"~', $shortcuts[1] ?? '', $links);
+        $this->assertSame([...$categoryLinks, route('posts.index')], $links[1]);
+
+        $response->assertSeeInOrder([
+            'class="header-menu-link" href="'.route('home').'"',
+            'data-nav-categories',
+            'class="header-menu-link" href="'.route('about').'"',
+            '<button type="button" class="header-menu-link" aria-controls="health-chat-panel"',
+            'aria-haspopup="dialog" aria-expanded="false" data-chat-open>Tư vấn</button>',
+            'class="header-menu-link" href="'.route('posts.index').'"',
+        ], false);
 
         DB::table('categories')->insert(['id' => 9, 'name' => 'Danh mục mới thêm trong DB']);
         $this->get('/san-pham')->assertSee('Danh mục mới thêm trong DB');
@@ -62,11 +75,11 @@ class CatalogTest extends TestCase
         $expired->save();
         $expired->products()->attach(2);
 
-        $this->get('/')->assertOk()
+        $response = $this->get('/')->assertOk()
             ->assertSeeInOrder(['Flash Sale', 'Sản phẩm DB A', '20.000đ', '16.000đ', 'Sản phẩm bán chạy'])
             ->assertDontSee('5 mục thông tin trên mỗi sản phẩm')
-            ->assertDontSee('Sản phẩm DB B')->assertDontSee('Sản phẩm ngừng bán')
-            ->assertSee('href="'.route('sale.index').'">Xem tất cả', false);
+            ->assertDontSee('Sản phẩm DB B')->assertDontSee('Sản phẩm ngừng bán');
+        $this->assertHomeFlashSaleLink($response);
 
         foreach (range(5, 11) as $id) {
             DB::table('products')->insert(['id' => $id, 'category_id' => 1, 'name' => 'Sản phẩm '.$id, 'price' => 10000]);
@@ -191,5 +204,15 @@ class CatalogTest extends TestCase
         }
         $this->assertCount(18, array_unique($ids));
         $this->assertNotContains(4, $ids);
+    }
+
+    private function assertHomeFlashSaleLink(TestResponse $response): void
+    {
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $links = $xpath->query('//section[@id="san-pham-giam-gia"]//a[@href="'.route('sale.index').'"][normalize-space(.)="Xem tất cả"]');
+
+        $this->assertCount(1, $links);
     }
 }

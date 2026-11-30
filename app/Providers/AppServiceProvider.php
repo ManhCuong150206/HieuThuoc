@@ -5,7 +5,11 @@ namespace App\Providers;
 use App\Enums\AdminResource;
 use App\Models\Category;
 use App\Services\CartService;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
@@ -25,6 +29,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('health-chat', function (Request $request): Limit {
+            $user = $request->user();
+            $key = $user ? 'user:'.$user->getAuthIdentifier() : 'ip:'.$request->ip();
+
+            return Limit::perMinute(5)->by($key)->response(
+                fn (Request $request, array $headers): JsonResponse => response()->json([
+                    'message' => 'Bạn đã gửi 5 câu hỏi trong một phút. Vui lòng đợi một chút rồi thử lại.',
+                ], 429, $headers),
+            );
+        });
+
         View::composer('layouts.admin', fn (BladeView $view) => $view->with('adminResources', AdminResource::cases()));
 
         View::composer('partials.header', function (BladeView $view): void {

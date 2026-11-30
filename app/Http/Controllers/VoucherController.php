@@ -38,14 +38,7 @@ class VoucherController extends Controller
         }
 
         $shippingFee = $items->isEmpty() ? 0 : OrderService::SHIPPING_FEE;
-        $promotion = isset($data['voucher_code']) ? $vouchers->resolve($data['voucher_code'], $subtotal) : null;
-        $discounts = $promotion?->orderDiscounts($subtotal, $shippingFee) ?? ['discount_amount' => 0, 'shipping_discount' => 0];
 
-        return response()->json([
-            'code' => $promotion?->code,
-            'subtotal' => $subtotal,
-            'shipping_fee' => $shippingFee - $discounts['shipping_discount'],
-            ...$discounts,
-        ]);
+        return response()->json($vouchers->quote($data['voucher_code'] ?? null, $subtotal, $shippingFee));
     }
 }

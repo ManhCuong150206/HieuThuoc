@@ -41,7 +41,6 @@ class OrderController extends Controller
             'orders' => $orders,
             'orderListQuery' => [...$filters, 'page' => $orders->currentPage() > 1 ? $orders->currentPage() : null],
             'statusLabels' => OrderService::STATUS_LABELS,
-            'statusTransitions' => OrderService::ADMIN_TRANSITIONS,
         ];
     }
 

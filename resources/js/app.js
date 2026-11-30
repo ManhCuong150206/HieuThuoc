@@ -1,6 +1,7 @@
 import './shopping';
 import './cart';
 import './checkout';
+import './qr-payment';
 import './admin-forms';
 import './password-reset';
 import './reviews';
@@ -10,6 +11,7 @@ import './product-information';
 import './home-hero';
 import './home-offers';
 import './cart-redesign';
+import './health-chat';
 
 const backToTop = document.querySelector('[data-back-to-top]');
 if (backToTop) {

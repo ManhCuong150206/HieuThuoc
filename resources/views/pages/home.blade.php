@@ -13,14 +13,6 @@
             'Heviho Kids, siro ho dịu nhẹ cho bé',
             'Sưu tầm 3 thẻ AR để đổi 1 hộp PregnaVie',
         ];
-        $shortcuts = [
-            ['label' => 'Cần mua thuốc', 'icon' => 'canmuathuoc.png', 'url' => route('products.index')],
-            ['label' => 'Tư vấn với dược sĩ'],
-            ['label' => 'Hóa đơn của tôi', 'icon' => 'hoadoncuatoi.png', 'url' => route('account.orders')],
-            ['label' => 'Tìm nhà thuốc'],
-            ['label' => 'Tiêm vắc xin'],
-            ['label' => 'Tra thuốc chính hãng'],
-        ];
     @endphp
 
     <section class="home-hero" data-home-carousel="10000" aria-labelledby="home-title">
@@ -88,23 +80,21 @@
                 </div>
             </div>
 
-            <ul class="home-shortcuts" aria-label="Tiện ích nhà thuốc">
-                @foreach ($shortcuts as $shortcut)
+            <ul class="home-shortcuts" aria-label="Danh mục sản phẩm và tin tức sức khỏe">
+                @foreach ($categories as $category)
                     <li>
-                        @if (isset($shortcut['url']))
-                            <a class="home-shortcut" href="{{ $shortcut['url'] }}">
-                                <img src="{{ asset('images/icon/'.$shortcut['icon']) }}" alt="" width="96" height="95">
-                                <span>{{ $shortcut['label'] }}</span>
-                            </a>
-                        @else
-                            <span class="home-shortcut">{{ $shortcut['label'] }}</span>
-                        @endif
+                        <a class="home-shortcut" href="{{ route('categories.show', $category) }}">{{ $category->name }}</a>
                     </li>
                 @endforeach
+                <li>
+                    <a class="home-shortcut" href="{{ route('posts.index') }}">Tin tức sức khỏe</a>
+                </li>
             </ul>
         </div>
         @include('partials.home.flash-sale')
     </section>
+
+    @include('partials.home.trust')
 
     @include('partials.home.categories')
 
@@ -144,4 +134,6 @@
             </div>
         </section>
     @endif
+
+    @include('partials.home.order-steps')
 @endsection

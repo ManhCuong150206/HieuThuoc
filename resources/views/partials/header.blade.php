@@ -69,19 +69,42 @@
 
     <div class="header-drawer" id="header-drawer">
         <nav class="site-container header-navigation" aria-label="Điều hướng chính">
-            <ul class="header-menu" id="header-category-list">
+            <ul class="header-menu">
                 <li>
-                    <a href="{{ route('products.index') }}" @if (request()->routeIs('products.index')) aria-current="page" @endif>Tất cả sản phẩm</a>
+                    <a class="header-menu-link" href="{{ route('home') }}" @if (request()->routeIs('home')) aria-current="page" @endif>Trang chủ</a>
                 </li>
-                @foreach ($navigationCategories as $navigationCategory)
-                    <li>
-                        <a href="{{ route('categories.show', $navigationCategory) }}"
-                            @if (request()->routeIs('categories.show') &&
-                                    (string) request()->route('category')?->id === (string) $navigationCategory->id) aria-current="page" @endif>{{ $navigationCategory->name }}</a>
-                    </li>
-                @endforeach
                 <li>
-                    <a href="{{ route('posts.index') }}" @if (request()->routeIs('posts.*')) aria-current="page" @endif>Tin tức sức khỏe</a>
+                    <details class="header-categories" data-nav-categories>
+                        <summary @class(['header-menu-link', 'is-current' => request()->routeIs('categories.show', 'products.*')])>
+                            Danh mục
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </summary>
+                        <ul class="header-category-list" id="header-category-list">
+                            <li>
+                                <a href="{{ route('products.index') }}" @if (request()->routeIs('products.index')) aria-current="page" @endif>Tất cả sản phẩm</a>
+                            </li>
+                            @foreach ($navigationCategories as $navigationCategory)
+                                <li>
+                                    <a href="{{ route('categories.show', $navigationCategory) }}"
+                                        @if (request()->routeIs('categories.show') &&
+                                                (string) request()->route('category')?->id === (string) $navigationCategory->id) aria-current="page" @endif>{{ $navigationCategory->name }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <a class="header-menu-link" href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif>Giới thiệu</a>
+                </li>
+                <li>
+                    <button type="button" class="header-menu-link" aria-controls="health-chat-panel"
+                        aria-haspopup="dialog" aria-expanded="false" data-chat-open>Tư vấn</button>
+                </li>
+                <li>
+                    <a class="header-menu-link" href="{{ route('posts.index') }}" @if (request()->routeIs('posts.*')) aria-current="page" @endif>Tin tức sức khỏe</a>
                 </li>
             </ul>
         </nav>

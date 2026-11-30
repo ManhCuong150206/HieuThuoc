@@ -45,7 +45,10 @@ class LoginTest extends TestCase
 
         // Force the next request to reload the account from its session identifier.
         $this->app['auth']->forgetGuards();
-        $this->get('/admin')->assertOk()->assertSee('Tổng quan nhà thuốc');
+        $this->get('/admin')->assertOk()->assertSee('Tổng quan nhà thuốc')
+            ->assertSee('<li class="dropdown-header">admin</li>', false)
+            ->assertDontSee('class="dropdown-item-text', false)
+            ->assertDontSee('class="sidebar-profile-email"', false);
     }
 
     public function test_wrong_password_and_unknown_account_are_rejected(): void

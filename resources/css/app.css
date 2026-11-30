@@ -12,6 +12,7 @@
 @import './admin.css';
 @import './home-redesign.css';
 @import './cart-redesign.css';
+@import './health-chat.css';
 
 @source '../views/**/*.blade.php';
 @source '../js/**/*.js';

@@ -34,9 +34,6 @@
                         @endphp
                         <li class="at-best-card">
                             <div class="at-best-art">
-                                <span @class(['at-best-rank', 'at-best-rank--top' => $loop->iteration <= 3]) aria-label="Hạng {{ $loop->iteration }}">
-                                    {{ $loop->iteration }}
-                                </span>
                                 <x-product-image :product="$product" />
                             </div>
 

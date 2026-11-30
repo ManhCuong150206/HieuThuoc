@@ -8,6 +8,19 @@ use Illuminate\Validation\ValidationException;
 
 class VoucherService
 {
+    public function quote(?string $code, int $subtotal, int $shippingFee): array
+    {
+        $promotion = $code === null ? null : $this->resolve($code, $subtotal);
+        $discounts = $promotion?->orderDiscounts($subtotal, $shippingFee) ?? ['discount_amount' => 0, 'shipping_discount' => 0];
+
+        return [
+            'code' => $promotion?->code,
+            'subtotal' => $subtotal,
+            'shipping_fee' => $shippingFee - $discounts['shipping_discount'],
+            ...$discounts,
+        ];
+    }
+
     public function options(?int $subtotal): array
     {
         return $this->availableVouchers()

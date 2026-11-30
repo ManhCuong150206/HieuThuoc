@@ -1,0 +1,168 @@
+.health-chat, .health-chat + .back-to-top {
+    --chat-gutter: clamp(16px, 3vw, 32px);
+    --chat-right: max(var(--chat-gutter), calc(env(safe-area-inset-right) + 12px));
+    --chat-left: max(var(--chat-gutter), calc(env(safe-area-inset-left) + 12px));
+    --chat-bottom: max(var(--chat-gutter), calc(env(safe-area-inset-bottom) + 12px));
+    --chat-launcher-size: 52px;
+    --chat-launcher-spacing: calc(var(--chat-launcher-size) + 10px);
+    font-family: var(--font-sans);
+}
+
+.health-chat-toggle {
+    position: fixed;
+    right: var(--chat-right);
+    bottom: var(--chat-bottom);
+    z-index: 15;
+    display: grid;
+    place-items: center;
+    width: var(--chat-launcher-size);
+    height: var(--chat-launcher-size);
+    border-radius: 50%;
+    background: var(--color-brand);
+    color: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+    cursor: pointer;
+}
+
+.health-chat-toggle[hidden] { display: none; }
+.health-chat-toggle:hover, .health-chat-toggle:active { background: var(--color-dark); }
+
+.health-chat:has(.health-chat-toggle:not([hidden])) + .back-to-top {
+    right: calc(var(--chat-right) + var(--chat-launcher-spacing));
+}
+
+.health-chat-panel[open] {
+    --chat-keyboard: var(--chat-keyboard-inset, 0px);
+    --chat-launcher-clearance: max(0px, calc(var(--chat-launcher-spacing) - var(--chat-keyboard)));
+    position: fixed;
+    inset: auto var(--chat-right) calc(var(--chat-bottom) + max(var(--chat-launcher-spacing), var(--chat-keyboard))) auto;
+    z-index: 16;
+    display: flex;
+    flex-direction: column;
+    width: min(400px, calc(100% - var(--chat-left) - var(--chat-right)));
+    height: min(500px, calc(var(--chat-viewport-height, 100dvh) - var(--chat-bottom) - var(--chat-launcher-clearance) - 12px));
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-panel);
+}
+
+.health-chat-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 10px 6px 16px;
+    background: var(--color-dark);
+    color: var(--color-surface);
+}
+
+.health-chat-header h2 { font-size: 17px; font-weight: 600; margin: 0; }
+
+.health-chat-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.health-chat-close:hover { background: var(--color-brand); }
+.health-chat-close:focus-visible { outline-color: var(--color-surface); outline-offset: -2px; }
+
+.health-chat-history {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 48px;
+    padding: 16px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--color-paper);
+}
+
+.health-chat-history:focus-visible { outline-offset: -3px; }
+
+.health-chat-bubble {
+    align-self: flex-start;
+    flex: none;
+    max-width: 90%;
+    margin: 0;
+    padding: 9px 12px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.health-chat-bubble--user { align-self: flex-end; background: var(--color-pale); }
+.health-chat-bubble--notice { background: var(--color-warm); }
+
+.health-chat-composer {
+    flex: none;
+    padding: 10px 12px;
+    border-top: 1px solid var(--color-line);
+}
+
+.health-chat-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.health-chat-status:empty { display: none; }
+.health-chat-status::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--color-pale);
+    border-top-color: var(--color-brand);
+    border-radius: 50%;
+    animation: health-chat-spin .8s linear infinite;
+}
+
+@keyframes health-chat-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .health-chat-status::before { animation: none; } }
+
+.health-chat-form { display: flex; align-items: flex-end; gap: 8px; }
+
+.health-chat-form textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    resize: none;
+    border: 1px solid var(--color-field);
+    border-radius: var(--radius-input);
+    background: var(--color-surface);
+    font-size: 16px;
+    line-height: 1.35;
+}
+
+.health-chat-send {
+    min-width: 58px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: var(--radius-button);
+    background: var(--color-brand);
+    color: var(--color-surface);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.health-chat-send:hover { background: var(--color-dark); }
+.health-chat-send:disabled { opacity: .7; cursor: wait; }
+.health-chat-note { margin: 8px 0 0; color: var(--color-muted); font-size: 12px; line-height: 1.4; }

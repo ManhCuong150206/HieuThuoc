@@ -19,18 +19,21 @@
             <button type="button" class="admin-resource-dialog-close" aria-label="Đóng hộp thoại" data-admin-create-close>&times;</button>
         </header>
         <div class="admin-resource-dialog-fields" data-admin-create-fields>
-            <ul class="admin-create-errors admin-field-error" role="alert" tabindex="-1" data-admin-create-errors hidden></ul>
-            <p class="admin-resource-note" role="status" data-admin-form-loading hidden>Đang tải thông tin…</p>
+            <ul class="alert-custom alert-custom-danger flex-column align-items-start ps-4 mb-3" role="alert" tabindex="-1" data-admin-create-errors hidden></ul>
+            <p class="small text-muted mb-0" role="status" data-admin-form-loading hidden>Đang tải thông tin…</p>
             <div class="admin-resource-form-fields" data-admin-form-content>
                 @if ($errors->productCreate->any())
-                    <p class="admin-field-error" role="alert">Vui lòng kiểm tra các trường được báo lỗi.</p>
+                    <div class="alert-custom alert-custom-danger mb-2" role="alert">
+                        <i class="bi bi-exclamation-circle-fill alert-custom-icon" aria-hidden="true"></i>
+                        <div class="alert-custom-content">Vui lòng kiểm tra các trường được báo lỗi.</div>
+                    </div>
                 @endif
                 <x-admin.resource-fields :resource="$resource" :record="$record" :categories="$categories" :promotion-products="$promotionProducts" :assigned-product-ids="[]" />
             </div>
         </div>
         <footer class="admin-resource-dialog-actions">
-            <x-button variant="outline" data-admin-create-close>Hủy</x-button>
-            <x-button type="submit">Lưu thông tin</x-button>
+            <button type="button" class="btn-custom btn-custom-light" data-admin-create-close>Hủy</button>
+            <button type="submit" class="btn-custom btn-custom-primary">Lưu thông tin</button>
         </footer>
     </form>
 </dialog>

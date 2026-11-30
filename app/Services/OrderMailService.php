@@ -13,8 +13,8 @@ class OrderMailService
 {
     private const MESSAGES = [
         'CONFIRMED' => [
-            'subject' => 'Đặt hàng thành công - Đơn #%s',
-            'message' => 'Bạn đã đặt hàng thành công. Chúng tôi sẽ sớm xử lý và giao đơn cho bạn.',
+            'subject' => 'Đơn hàng #%s đã được xác nhận',
+            'message' => 'Đơn hàng của bạn đã được xác nhận. Chúng tôi sẽ sớm chuẩn bị và giao đơn cho bạn.',
         ],
         'SHIPPING' => [
             'subject' => 'Đơn hàng #%s đang trên đường tới bạn',

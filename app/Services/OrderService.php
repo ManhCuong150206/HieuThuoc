@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Account;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Promotion;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OrderService
@@ -34,17 +36,27 @@ class OrderService
         'SHIPPING' => ['DELIVERED'],
     ];
 
-    public function __construct(private CartService $cart, private OrderMailService $mail, private VoucherService $vouchers) {}
+    public function __construct(
+        private CartService $cart,
+        private VoucherService $vouchers,
+        private SePayClient $sepay,
+    ) {}
 
     public function place(Account $account, array $data, string $token, array $itemIds): Order
     {
-        $order = DB::transaction(function () use ($account, $data, $token, $itemIds): Order {
+        return DB::transaction(function () use ($account, $data, $token, $itemIds): Order {
             $profile = $this->cart->profile($account, true);
             $code = 'AT'.strtoupper(substr(hash('sha256', $token), 0, 24));
             $existing = $profile->orders()->where('order_code', $code)->first();
             if ($existing) {
                 return $existing;
             }
+            $method = $data['payment_method'];
+            $isQr = $method === 'QR';
+            if ($isQr && ! $this->sepay->configured()) {
+                throw ValidationException::withMessages(['payment_method' => 'Thanh toán QR hiện chưa khả dụng. Vui lòng chọn tiền mặt.']);
+            }
+
             $items = $profile->cartItems()->whereKey($itemIds)->orderBy('product_id')->lockForUpdate()->get();
             if ($items->isEmpty() || $items->count() !== count($itemIds)) {
                 throw ValidationException::withMessages(['cart' => 'Sản phẩm đã chọn thay đổi. Vui lòng kiểm tra lại giỏ hàng.']);
@@ -94,12 +106,16 @@ class OrderService
                     throw ValidationException::withMessages(['promotion_id' => 'Ưu đãi không áp dụng cho các sản phẩm đã chọn.']);
                 }
             }
+            $total = $subtotal - $discount + $shippingFee;
+            if ($isQr && $total <= 0) {
+                throw ValidationException::withMessages(['payment_method' => 'Vui lòng chọn tiền mặt cho đơn có tổng thanh toán 0đ.']);
+            }
             $order = $profile->orders()->create([
                 'order_code' => $code, 'recipient_name' => $data['recipient_name'],
                 'recipient_phone' => $data['recipient_phone'], 'shipping_address' => $data['shipping_address'],
                 'subtotal' => $subtotal, 'promotion_id' => $promotion?->id, 'discount_amount' => $discount,
-                'voucher_code' => $voucherCode, 'shipping_fee' => $shippingFee, 'total_amount' => $subtotal - $discount + $shippingFee,
-                'payment_method' => 'COD', 'status' => 'CONFIRMED', 'created_at' => today(),
+                'voucher_code' => $voucherCode, 'shipping_fee' => $shippingFee, 'total_amount' => $total,
+                'payment_method' => $method, 'status' => 'PENDING', 'created_at' => today(),
             ]);
             foreach ($items as $item) {
                 $product = $products[$item->product_id];
@@ -109,42 +125,90 @@ class OrderService
                 ]);
                 $product->decrement('quantity', $item->quantity);
             }
-            $order->payments()->create([
-                'method' => 'COD', 'amount' => $order->total_amount, 'status' => 'SUCCESS',
-                'created_at' => today(), 'paid_at' => today(),
-            ]);
+            $payment = ['method' => $method, 'amount' => $order->total_amount, 'created_at' => today()];
+            $order->payments()->create($payment + ($isQr ? [
+                'status' => 'PENDING',
+                'payment_code' => 'Q'.strtoupper(Str::random(2).str_pad(base_convert((string) $order->id, 10, 36), 7, '0', STR_PAD_LEFT)),
+                'expires_at' => now()->addMinutes(Payment::QR_EXPIRY_MINUTES),
+            ] : ['status' => 'SUCCESS', 'paid_at' => today()]));
             $profile->cartItems()->whereKey($itemIds)->delete();
 
             return $order;
         }, 3);
+    }
 
-        if ($order->wasRecentlyCreated) {
-            $order->getConnection()->afterCommit(fn () => $this->mail->send($order, 'CONFIRMED'));
+    public static function availableTransitions(Order $order, bool $customer = false): array
+    {
+        $transitions = $customer ? self::CUSTOMER_TRANSITIONS : self::ADMIN_TRANSITIONS;
+        $next = $transitions[$order->status] ?? [];
+
+        if ($order->payment_method !== 'QR') {
+            return $next;
         }
 
-        return $order;
+        return $order->status === 'PENDING'
+            ? ['CANCELLED']
+            : array_values(array_diff($next, ['CANCELLED']));
     }
 
     public function transition(Order $order, string $status, bool $customer = false): void
     {
         DB::transaction(function () use ($order, $status, $customer): void {
             $order = Order::lockForUpdate()->findOrFail($order->id);
-            $transitions = $customer ? self::CUSTOMER_TRANSITIONS : self::ADMIN_TRANSITIONS;
             if (($status === 'CANCELLED' && $order->status === 'CANCELLED')
                 || ($customer && $status === 'DELIVERED' && in_array($order->status, ['DELIVERED', 'COMPLETED'], true))) {
                 return;
             }
-            if (! in_array($status, $transitions[$order->status] ?? [], true)) {
+            if (! in_array($status, self::availableTransitions($order, $customer), true)) {
                 throw ValidationException::withMessages(['order' => 'Không thể thay đổi trạng thái đơn hàng ở bước này.']);
             }
             if ($status === 'CANCELLED') {
-                foreach ($order->items()->orderBy('product_id')->get() as $item) {
-                    Product::whereKey($item->product_id)->lockForUpdate()->firstOrFail()->increment('quantity', $item->quantity);
-                }
-                $order->payments()->update(['status' => 'FAILED', 'paid_at' => null]);
+                $this->cancel($order, 'FAILED');
+
+                return;
             }
             $order->update(['status' => $status]);
         }, 3);
+    }
+
+    public function resolveQrPayment(Payment $payment, ?string $transactionId = null): Payment
+    {
+        return DB::transaction(function () use ($payment, $transactionId): Payment {
+            $order = Order::lockForUpdate()->findOrFail($payment->order_id);
+            $payment = $order->payments()->lockForUpdate()->findOrFail($payment->id);
+            if ($payment->status !== 'PENDING') {
+                return $payment;
+            }
+
+            if ($payment->expires_at->lessThanOrEqualTo(now())) {
+                $this->cancel($order, 'EXPIRED');
+
+                return $payment->refresh();
+            }
+
+            if ($transactionId !== null) {
+                $payment->update([
+                    'status' => 'SUCCESS',
+                    'paid_at' => today(),
+                    'sepay_transaction_id' => $transactionId,
+                ]);
+                $order->update(['status' => 'CONFIRMED']);
+            }
+
+            return $payment;
+        }, 3);
+    }
+
+    private function cancel(Order $order, string $paymentStatus): void
+    {
+        foreach ($order->items()->orderBy('product_id')->get() as $item) {
+            Product::whereKey($item->product_id)->lockForUpdate()->firstOrFail()->increment('quantity', $item->quantity);
+        }
+        if ($order->payment_method === 'QR' && $order->voucher_code !== null) {
+            Promotion::whereKey($order->promotion_id)->where('uses_count', '>', 0)->decrement('uses_count');
+        }
+        $order->payments()->update(['status' => $paymentStatus, 'paid_at' => null]);
+        $order->update(['status' => 'CANCELLED']);
     }
 
     public function reorder(Account $account, Order $order): void

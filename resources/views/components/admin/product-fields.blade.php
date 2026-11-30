@@ -23,16 +23,22 @@
 @endphp
 
 <div class="ui-field">
-    <label for="product-category">Danh mục</label>
-    <select id="product-category" name="category_id" required @if (!$record) autofocus @endif
-        @if ($fieldErrors->has('category_id')) aria-invalid="true" aria-describedby="product-category-error" @endif>
+    <label for="product-category" class="form-label-custom">
+        Danh mục<span class="form-label-required" aria-hidden="true">*</span>
+    </label>
+    <select id="product-category" name="category_id"
+            @class(['form-select-custom', 'is-invalid-custom' => $fieldErrors->has('category_id')])
+            required @if (!$record) autofocus @endif
+            @if ($fieldErrors->has('category_id')) aria-invalid="true" aria-describedby="product-category-error" @endif>
         <option value="">Chọn danh mục</option>
         @foreach ($categories as $category)
             <option value="{{ $category->id }}" @selected((string) $valueFor('category_id', $record?->category_id) === (string) $category->id)>{{ $category->name }}</option>
         @endforeach
     </select>
     @if ($fieldErrors->has('category_id'))
-        <p class="admin-field-error" id="product-category-error">{{ $fieldErrors->first('category_id') }}</p>
+        <p class="form-feedback-custom invalid-custom mb-0" id="product-category-error">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ $fieldErrors->first('category_id') }}
+        </p>
     @endif
 </div>
 
@@ -48,36 +54,58 @@
     @endphp
 
     <div class="ui-field">
-        <label for="product-field-{{ $name }}">{{ $label }}</label>
+        <label for="product-field-{{ $name }}" class="form-label-custom">
+            {{ $label }}@if ($required)<span class="form-label-required" aria-hidden="true">*</span>@endif
+        </label>
         @if ($type === 'file')
-            @if ($record)
-                <x-product-image :product="$record" loading="eager" class="admin-product-image-preview" />
-            @endif
-            <input id="product-field-{{ $name }}" name="{{ $name }}" type="file" class="admin-product-image-input" accept="image/jpeg,image/png,image/webp"
-                aria-describedby="product-image-hint{{ $invalid ? ' product-error-'.$name : '' }}" @if ($invalid) aria-invalid="true" @endif>
-            <p class="admin-resource-note" id="product-image-hint">JPG, PNG hoặc WebP, tối đa 5 MB. {{ $fieldErrors->any() ? 'Nếu đã chọn ảnh, vui lòng chọn lại.' : '' }}</p>
+            <div class="adm-upload-box d-flex flex-wrap align-items-center gap-3">
+                @if ($record)
+                    <x-product-image :product="$record" loading="eager" class="adm-upload-preview" />
+                @endif
+                <div class="flex-grow-1 min-width-0">
+                    <input id="product-field-{{ $name }}" name="{{ $name }}" type="file"
+                           @class(['form-control', 'is-invalid-custom' => $invalid])
+                           accept="image/jpeg,image/png,image/webp"
+                           aria-describedby="product-image-hint{{ $invalid ? ' product-error-'.$name : '' }}"
+                           @if ($invalid) aria-invalid="true" @endif>
+                    <p class="small text-muted mb-0 mt-2" id="product-image-hint">
+                        <i class="bi bi-image me-1" aria-hidden="true"></i>
+                        JPG, PNG hoặc WebP, tối đa 5 MB. {{ $fieldErrors->any() ? 'Nếu đã chọn ảnh, vui lòng chọn lại.' : '' }}
+                    </p>
+                </div>
+            </div>
         @elseif ($type === 'textarea')
-            <textarea id="product-field-{{ $name }}" name="{{ $name }}" maxlength="{{ $max }}" rows="4" @required($required)
-                @if ($invalid) aria-invalid="true" aria-describedby="product-error-{{ $name }}" @endif>{{ $valueFor($name, $default) }}</textarea>
+            <textarea id="product-field-{{ $name }}" name="{{ $name }}" maxlength="{{ $max }}" rows="4"
+                      @class(['form-control-custom', 'is-invalid-custom' => $invalid])
+                      @required($required)
+                      @if ($invalid) aria-invalid="true" aria-describedby="product-error-{{ $name }}" @endif>{{ $valueFor($name, $default) }}</textarea>
         @else
             <input id="product-field-{{ $name }}" name="{{ $name }}" type="{{ $type }}" value="{{ $valueFor($name, $default) }}"
-                @if ($max) maxlength="{{ $max }}" @endif @if ($type === 'number') min="0" step="1" @endif @required($required)
-                @if ($invalid) aria-invalid="true" aria-describedby="product-error-{{ $name }}" @endif>
+                   @class(['form-control-custom', 'is-invalid-custom' => $invalid])
+                   @if ($max) maxlength="{{ $max }}" @endif
+                   @if ($type === 'number') min="0" step="1" @endif
+                   @required($required)
+                   @if ($invalid) aria-invalid="true" aria-describedby="product-error-{{ $name }}" @endif>
         @endif
         @if ($invalid)
-            <p class="admin-field-error" id="product-error-{{ $name }}">{{ $fieldErrors->first($name) }}</p>
+            <p class="form-feedback-custom invalid-custom mb-0" id="product-error-{{ $name }}">
+                <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ $fieldErrors->first($name) }}
+            </p>
         @endif
     </div>
 @endforeach
 
 <div class="ui-field">
-    <label for="product-is-active">Trạng thái</label>
+    <label for="product-is-active" class="form-label-custom">Trạng thái</label>
     <select id="product-is-active" name="is_active"
-        @if ($fieldErrors->has('is_active')) aria-invalid="true" aria-describedby="product-status-error" @endif>
+            @class(['form-select-custom', 'is-invalid-custom' => $fieldErrors->has('is_active')])
+            @if ($fieldErrors->has('is_active')) aria-invalid="true" aria-describedby="product-status-error" @endif>
         <option value="1" @selected((int) $valueFor('is_active', $record?->is_active ?? 1) === 1)>Đang bật</option>
         <option value="0" @selected((int) $valueFor('is_active', $record?->is_active ?? 1) === 0)>Đã tắt</option>
     </select>
     @if ($fieldErrors->has('is_active'))
-        <p class="admin-field-error" id="product-status-error">{{ $fieldErrors->first('is_active') }}</p>
+        <p class="form-feedback-custom invalid-custom mb-0" id="product-status-error">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ $fieldErrors->first('is_active') }}
+        </p>
     @endif
 </div>

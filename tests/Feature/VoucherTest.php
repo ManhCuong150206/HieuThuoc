@@ -89,6 +89,9 @@ class VoucherTest extends TestCase
 
         for ($orderNumber = 1; $orderNumber <= 5; $orderNumber++) {
             [$item, $data] = $this->checkout($product, 'FrEeShIp');
+            $this->get(route('checkout.index'))->assertOk()
+                ->assertSee('data-checkout-shipping>Miễn phí</dd>', false)
+                ->assertSee('data-total>50.000đ</dd>', false);
             $this->postJson(route('checkout.voucher'), ['items' => [$item], 'voucher_code' => 'freeship'])
                 ->assertOk()->assertJsonPath('shipping_fee', 0)->assertJsonPath('shipping_discount', 25000);
             $this->assertSame($orderNumber - 1, $voucher->fresh()->uses_count);

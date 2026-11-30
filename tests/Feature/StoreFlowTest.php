@@ -61,8 +61,7 @@ class StoreFlowTest extends TestCase
     private function assertAdminOrderOptions(Order $order, array $expected): void
     {
         $page = $this->get(route('admin.orders.index'))->assertOk()->getContent();
-        $select = '<select id="order-status-'.$order->id.'" name="status">';
-        preg_match('~'.preg_quote($select, '~').'(.*?)</select>~s', $page, $statusSelect);
+        preg_match('~<select\b[^>]*\bid="order-status-'.$order->id.'"[^>]*>(.*?)</select>~s', $page, $statusSelect);
         preg_match_all('~<option value="([A-Z]+)">~', $statusSelect[1] ?? '', $options);
 
         $this->assertSame($expected, $options[1]);
@@ -130,7 +129,7 @@ class StoreFlowTest extends TestCase
             ->assertSessionHasNoErrors()->assertRedirect(route('checkout.success', Order::first()));
         $order = Order::with('items', 'payments')->sole();
         $this->assertSame($user->id, $order->user_id);
-        $this->assertSame('CONFIRMED', $order->status);
+        $this->assertSame('PENDING', $order->status);
         $this->assertSame('COD', $order->payment_method);
         $this->assertSame(150000, $order->subtotal);
         $this->assertSame(175000, $order->total_amount);
@@ -139,8 +138,9 @@ class StoreFlowTest extends TestCase
         $this->assertSame(today()->toDateString(), $order->payments->sole()->paid_at->toDateString());
         $this->assertSame(7, $product->fresh()->quantity);
         $this->assertDatabaseCount('cart_items', 0);
-        $this->get(route('checkout.success', $order))->assertOk()->assertSee($order->order_code)->assertSee('Thành công')->assertSee('34 Đường B');
-        $this->get(route('account.orders'))->assertOk()->assertSee($order->order_code)->assertSee('Đã xác nhận');
+        $this->get(route('checkout.success', $order))->assertOk()->assertSee($order->order_code)
+            ->assertSee('Chờ xác nhận')->assertSee('Thành công')->assertSee('34 Đường B');
+        $this->get(route('account.orders'))->assertOk()->assertSee($order->order_code)->assertSee('Chờ xác nhận');
     }
 
     public function test_checkout_purchases_selected_items_and_leaves_the_rest_in_the_cart(): void
@@ -200,7 +200,7 @@ class StoreFlowTest extends TestCase
         $this->assertDatabaseCount('order_items', 1);
         $this->assertDatabaseCount('payments', 1);
         $this->assertSame(8, $product->fresh()->quantity);
-        Mail::assertSent(OrderStatusMail::class, 1);
+        Mail::assertNothingSent();
     }
 
     public function test_stock_change_or_invalid_payment_rolls_back_without_erasing_cart(): void
@@ -208,7 +208,7 @@ class StoreFlowTest extends TestCase
         $user = $this->customer();
         $product = $this->product();
         $data = $this->prepare($user, $product);
-        $this->post(route('checkout.store'), array_replace($data, ['payment_method' => 'QR']))->assertSessionHasErrors('payment_method');
+        $this->post(route('checkout.store'), array_replace($data, ['payment_method' => 'CARD']))->assertSessionHasErrors('payment_method');
         $this->post(route('checkout.store'), array_replace($data, ['checkout_token' => str_repeat('x', 48)]))->assertStatus(419);
         $product->update(['quantity' => 1]);
         $this->post(route('checkout.store'), $data)->assertSessionHasErrors('cart');
@@ -314,7 +314,14 @@ class StoreFlowTest extends TestCase
         $admin = Account::factory()->create(['role' => 'ADMIN']);
         $url = route('admin.orders.update', $order);
         $this->actingAs($admin);
-        $this->assertSame('CONFIRMED', $order->status);
+        $this->assertSame('PENDING', $order->status);
+        $this->assertAdminOrderOptions($order, ['CONFIRMED', 'CANCELLED']);
+        $this->put($url, ['status' => 'SHIPPING'])->assertSessionHasErrors('order');
+        Mail::assertNothingSent();
+        $this->put($url, ['status' => 'CONFIRMED'])->assertSessionHasNoErrors();
+        $this->assertSame('CONFIRMED', $order->fresh()->status);
+        $this->put($url, ['status' => 'CONFIRMED'])->assertSessionHasErrors('order');
+        Mail::assertSent(OrderStatusMail::class, 1);
         $this->assertAdminOrderOptions($order, ['SHIPPING', 'CANCELLED']);
         $this->put($url, ['status' => 'PROCESSING'])->assertSessionHasErrors('order');
         $ordersUrl = route('admin.orders.index', ['q' => $order->order_code]);
@@ -347,12 +354,12 @@ class StoreFlowTest extends TestCase
 
         $mails = Mail::sent(OrderStatusMail::class);
         $this->assertSame([
-            "Đặt hàng thành công - Đơn #{$order->order_code}",
+            "Đơn hàng #{$order->order_code} đã được xác nhận",
             "Đơn hàng #{$order->order_code} đang trên đường tới bạn",
             "Giao hàng thành công - Đơn #{$order->order_code}",
         ], $mails->pluck('mailSubject')->all());
         $this->assertSame([
-            'Bạn đã đặt hàng thành công. Chúng tôi sẽ sớm xử lý và giao đơn cho bạn.',
+            'Đơn hàng của bạn đã được xác nhận. Chúng tôi sẽ sớm chuẩn bị và giao đơn cho bạn.',
             'Đơn hàng của bạn đang trên đường tới bạn, vui lòng chú ý điện thoại.',
             'Đơn hàng đã được giao thành công. Cảm ơn bạn đã mua hàng.',
         ], $mails->pluck('statusMessage')->all());
@@ -378,6 +385,19 @@ class StoreFlowTest extends TestCase
         $search = ['q' => $order->order_code];
         $update = route('admin.orders.update', ['order' => $order, ...$search]);
 
+        $pendingFilter = [...$search, 'status' => 'PENDING'];
+        $pendingUrl = route('admin.orders.index', $pendingFilter);
+        $confirmedUrl = route('admin.orders.index', [...$search, 'status' => 'CONFIRMED']);
+        $this->get($pendingUrl)->assertOk()->assertSee($order->order_code)->assertSee('data-order-status="PENDING"', false)
+            ->assertSee($confirmedUrl)
+            ->assertDontSee(route('admin.orders.index', [...$search, 'status' => 'PROCESSING']))
+            ->assertDontSee(route('admin.orders.index', [...$search, 'status' => 'DELIVERED']));
+        $this->get($confirmedUrl)->assertOk()->assertSee('Chưa có đơn hàng phù hợp.');
+        $response = $this->putJson(route('admin.orders.update', ['order' => $order, ...$pendingFilter]), ['status' => 'CONFIRMED'])
+            ->assertOk()->assertJsonPath('total', 0)->assertJsonPath('url', $pendingUrl);
+        $this->assertStringContainsString('Chưa có đơn hàng phù hợp.', $response->json('html'));
+        $this->get($confirmedUrl)->assertOk()->assertSee($order->order_code)->assertSee('data-order-status="CONFIRMED"', false);
+
         $this->putJson($update, ['status' => 'COMPLETED'])->assertUnprocessable()->assertJsonValidationErrors('order');
         $response = $this->post($update, ['_method' => 'PUT', 'status' => 'SHIPPING'], ['Accept' => 'application/json'])
             ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('url', route('admin.orders.index', $search));
@@ -401,6 +421,7 @@ class StoreFlowTest extends TestCase
         $url = route('orders.confirm-delivery', $order);
         $this->post($url)->assertSessionHasErrors('order');
 
+        $order->update(['status' => 'CONFIRMED']);
         $order->update(['status' => 'SHIPPING']);
         $order->update(['status' => 'SHIPPING']);
         $order->update(['recipient_phone' => '']);
@@ -431,6 +452,7 @@ class StoreFlowTest extends TestCase
         $product = $this->product();
         $this->post(route('checkout.store'), $this->prepare($user, $product))->assertSessionHasNoErrors();
         $order = Order::sole();
+        $order->update(['status' => 'CONFIRMED']);
         $order->update(['status' => 'SHIPPING']);
         Mail::assertNothingSent();
 
@@ -446,7 +468,7 @@ class StoreFlowTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_checkout_and_status_update_succeed_when_mail_fails(): void
+    public function test_confirmation_and_shipping_updates_succeed_when_mail_fails(): void
     {
         $user = $this->customer();
         $product = $this->product();
@@ -459,7 +481,10 @@ class StoreFlowTest extends TestCase
         $order = Order::sole();
         $this->assertDatabaseCount('order_items', 1);
         $admin = Account::factory()->create(['role' => 'ADMIN']);
-        $this->actingAs($admin)->put(route('admin.orders.update', $order), ['status' => 'SHIPPING'])->assertSessionHasNoErrors();
+        $url = route('admin.orders.update', $order);
+        $this->actingAs($admin)->put($url, ['status' => 'CONFIRMED'])->assertSessionHasNoErrors();
+        $this->assertSame('CONFIRMED', $order->fresh()->status);
+        $this->put($url, ['status' => 'SHIPPING'])->assertSessionHasNoErrors();
         $this->assertSame('SHIPPING', $order->fresh()->status);
     }
 
@@ -494,6 +519,7 @@ class StoreFlowTest extends TestCase
         $order = Order::sole();
         $url = route('admin.orders.update', $order);
         $this->actingAs(Account::factory()->create(['role' => 'ADMIN']));
+        $this->put($url, ['status' => 'CONFIRMED'])->assertSessionHasNoErrors();
         $this->put($url, ['status' => 'SHIPPING'])->assertSessionHasNoErrors();
         $this->put($url, ['status' => 'COMPLETED'])->assertSessionHasNoErrors();
 
