@@ -9,6 +9,7 @@ import './storefront';
 import './product-information';
 import './home-hero';
 import './home-offers';
+import './cart-redesign';
 
 const backToTop = document.querySelector('[data-back-to-top]');
 if (backToTop) {
