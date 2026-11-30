@@ -103,88 +103,12 @@
                 @endforeach
             </ul>
         </div>
-        <x-flash-sale-panel id="san-pham-giam-gia" :items-id="$saleProducts->isNotEmpty() ? 'flash-sale-items' : null"
-            :data-home-product-rail="$saleProducts->isNotEmpty() ? '' : null">
-            @if ($saleProducts->isEmpty())
-                <p class="sale-empty">Chưa có sản phẩm đang giảm giá.</p>
-            @else
-                <ul class="home-product-rail-list" id="flash-sale-items" aria-label="Sản phẩm đang giảm giá" tabindex="0" data-product-rail-list>
-                    @foreach ($saleProducts as $product)
-                        <x-sale-card :product="$product" />
-                    @endforeach
-                </ul>
-            @endif
-
-            <div class="home-offers-footer">
-                @if ($saleProducts->isNotEmpty())
-                    <button type="button" class="home-hero-button home-product-rail-arrow" data-product-rail-scroll="-1" aria-label="Xem sản phẩm giảm giá trước" aria-controls="flash-sale-items" hidden>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-                    </button>
-                @endif
-                <a class="link" href="{{ route('sale.index') }}">Xem tất cả</a>
-                @if ($saleProducts->isNotEmpty())
-                    <button type="button" class="home-hero-button home-product-rail-arrow" data-product-rail-scroll="1" aria-label="Xem sản phẩm giảm giá tiếp theo" aria-controls="flash-sale-items" hidden>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-                    </button>
-                @endif
-            </div>
-        </x-flash-sale-panel>
+        @include('partials.home.flash-sale')
     </section>
 
-    <section class="home-section" id="danh-muc" aria-labelledby="danh-muc-title">
-        <div class="home-container home-split">
-            <div class="home-split-text">
-                <x-section-title id="danh-muc-title" title="Thuốc, vitamin và dụng cụ y tế" />
-                <ul class="category-rows">
-                    @foreach ($categories as $category)
-                        <li>
-                            <a href="{{ route('categories.show', $category) }}">
-                                <span class="category-rows-name">{{ $category->name }}</span>
+    @include('partials.home.categories')
 
-                                <svg class="m-arrow" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-                                    <path class="m-arrow__stem" d="M3 10h13" fill="none" stroke="currentColor"
-                                        stroke-width="1.5" />
-                                    <path class="m-arrow__head" d="m11 5 5 5-5 5" fill="none" stroke="currentColor"
-                                        stroke-width="1.5" />
-                                </svg>
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-            <figure class="home-split-picture frame frame--photo" data-moment="picture-develops">
-                <img src="{{ asset('images/home/blackmores-large.jpg') }}" alt="Hộp Blackmores Bio C 1000mg, 31 viên"
-                    width="1300" height="1300" decoding="async">
-            </figure>
-        </div>
-    </section>
-
-    <section class="home-best-sellers" id="san-pham-ban-chay" aria-labelledby="san-pham-ban-chay-title">
-        <div class="home-container home-best-sellers-panel" @if ($bestSellers->isNotEmpty()) data-home-product-rail @endif>
-            <h2 class="home-best-sellers-title" id="san-pham-ban-chay-title">Sản phẩm bán chạy</h2>
-
-            @if ($bestSellers->isNotEmpty())
-                <div class="home-best-sellers-track">
-                    <ul class="home-product-rail-list" id="best-seller-items" aria-label="Sản phẩm bán chạy" tabindex="0" data-product-rail-list>
-                        @foreach ($bestSellers as $product)
-                            <x-best-seller-card :product="$product" />
-                        @endforeach
-                    </ul>
-
-                    <button type="button" class="home-hero-button home-product-rail-arrow" data-product-rail-scroll="-1" aria-label="Xem sản phẩm bán chạy trước" aria-controls="best-seller-items" hidden>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-                    </button>
-                    <button type="button" class="home-hero-button home-product-rail-arrow" data-product-rail-scroll="1" aria-label="Xem sản phẩm bán chạy tiếp theo" aria-controls="best-seller-items" hidden>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-                    </button>
-                </div>
-            @else
-                <p class="home-best-sellers-empty">Chưa có sản phẩm bán chạy.</p>
-            @endif
-
-            <a class="home-best-sellers-all" href="{{ route('products.index') }}">Xem tất cả sản phẩm</a>
-        </div>
-    </section>
+    @include('partials.home.best-sellers')
 
     @if ($articles->isNotEmpty())
         <section class="home-section home-health" id="goc-suc-khoe" aria-labelledby="goc-suc-khoe-title">

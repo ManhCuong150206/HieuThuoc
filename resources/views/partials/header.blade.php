@@ -4,7 +4,7 @@
     $accountLabel = $account ? 'Tài khoản '.$account->username : 'Đăng nhập';
 @endphp
 
-<header class="site-header nav" data-site-header>
+<header class="site-header nav at-header" data-site-header>
     <a class="skip-link" href="#main-content">Bỏ qua, đến nội dung chính</a>
 
     <div class="header-top">
@@ -18,7 +18,11 @@
                 <input id="header-search-bar" type="search" name="q" value="{{ request('q') }}" maxlength="100"
                     placeholder="Tìm thuốc, vitamin, đồ chăm sóc…">
                 <button type="submit" class="search-submit" aria-label="Tìm kiếm">
-                    <x-icon name="search" :size="19" />
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
+                    </svg>
                     <span>Tìm kiếm</span>
                 </button>
             </form>
@@ -26,13 +30,24 @@
             <div class="header-actions">
                 <a class="header-action header-account @if (request()->routeIs('account.*', 'login', 'register')) is-active @endif"
                     href="{{ $accountUrl }}" aria-label="{{ $accountLabel }}">
-                    <span class="header-account-icon"><x-icon name="user" :size="18" /></span>
+                    <span class="header-account-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                        </svg>
+                    </span>
                     <span class="header-account-label">{{ $account?->username ?? 'Đăng nhập' }}</span>
                 </a>
 
                 <a class="header-action header-cart @if (request()->routeIs('cart.*', 'checkout.*')) is-active @endif"
                     href="{{ route('cart.index') }}" aria-label="Giỏ hàng, {{ $cartQuantity }} sản phẩm" data-cart-link>
-                    <x-icon name="bag" :size="20" />
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                        <path d="M3 6h18" />
+                        <path d="M16 10a4 4 0 0 1-8 0" />
+                    </svg>
                     <span class="header-cart-label">Giỏ hàng</span>
                     <span class="header-cart-count" data-cart-count>{{ $cartQuantity }}</span>
                 </a>

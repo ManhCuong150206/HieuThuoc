@@ -10,6 +10,7 @@
 @import './health-news.css';
 @import './about.css';
 @import './admin.css';
+@import './home-redesign.css';
 
 @source '../views/**/*.blade.php';
 @source '../js/**/*.js';
