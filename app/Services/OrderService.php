@@ -40,6 +40,7 @@ class OrderService
         private CartService $cart,
         private VoucherService $vouchers,
         private SePayClient $sepay,
+        private OrderMailService $orderMail,
     ) {}
 
     public function place(Account $account, array $data, string $token, array $itemIds): Order
@@ -164,6 +165,9 @@ class OrderService
             }
             if ($status === 'CANCELLED') {
                 $this->cancel($order, 'FAILED');
+                if (! $customer) {
+                    $order->getConnection()->afterCommit(fn () => $this->orderMail->send($order, 'CANCELLED'));
+                }
 
                 return;
             }
@@ -180,7 +184,7 @@ class OrderService
                 return $payment;
             }
 
-            if ($payment->expires_at->lessThanOrEqualTo(now())) {
+            if ($transactionId === null && $payment->expires_at->lessThanOrEqualTo(now())) {
                 $this->cancel($order, 'EXPIRED');
 
                 return $payment->refresh();

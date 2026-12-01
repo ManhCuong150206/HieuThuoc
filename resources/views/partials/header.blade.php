@@ -10,7 +10,12 @@
     <div class="header-top">
         <div class="site-container header-main">
             <a class="header-logo" href="{{ route('home') }}" aria-label="An Tâm Pharmacy — Trang chủ">
-                <img src="{{ asset('images/logo2.png') }}" alt="An Tâm Pharmacy" width="426" height="170">
+                <img src="{{ asset(request()->routeIs('home') ? 'images/optimized/home/logo-426.webp' : 'images/logo2.png') }}"
+                    @if (request()->routeIs('home'))
+                        srcset="{{ asset('images/optimized/home/logo-213.webp') }} 213w, {{ asset('images/optimized/home/logo-426.webp') }} 426w"
+                        sizes="(max-width: 639px) 111px, (max-width: 1023px) 123px, 146px"
+                    @endif
+                    alt="An Tâm Pharmacy" width="426" height="170">
             </a>
 
             <form class="header-search" role="search" action="{{ route('products.index') }}" method="GET">

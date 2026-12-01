@@ -24,6 +24,10 @@ class OrderMailService
             'subject' => 'Giao hàng thành công - Đơn #%s',
             'message' => 'Đơn hàng đã được giao thành công. Cảm ơn bạn đã mua hàng.',
         ],
+        'CANCELLED' => [
+            'subject' => 'Đơn hàng #%s đã bị hủy',
+            'message' => 'Đơn hàng của bạn đã bị hủy.',
+        ],
     ];
 
     public function send(Order $order, string $status): void

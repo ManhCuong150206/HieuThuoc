@@ -22,7 +22,12 @@ $storeInfo = [
         <div class="at-footer-main">
             <div class="at-footer-brand">
                 <a class="at-footer-logo" href="{{ route('home') }}" aria-label="An Tâm Pharmacy — Trang chủ">
-                    <img src="{{ asset('images/logo2.png') }}" alt="An Tâm Pharmacy" width="426" height="170">
+                    <img src="{{ asset(request()->routeIs('home') ? 'images/optimized/home/logo-426.webp' : 'images/logo2.png') }}"
+                        @if (request()->routeIs('home'))
+                            srcset="{{ asset('images/optimized/home/logo-213.webp') }} 213w, {{ asset('images/optimized/home/logo-426.webp') }} 426w"
+                            sizes="121px" loading="lazy" decoding="async"
+                        @endif
+                        alt="An Tâm Pharmacy" width="426" height="170">
                 </a>
                 <p class="at-footer-desc">Nhà thuốc trực tuyến: thuốc không kê đơn, vitamin và đồ chăm sóc cá nhân, giao tận nhà.</p>
                 <div class="at-footer-socials">

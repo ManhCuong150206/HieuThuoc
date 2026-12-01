@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CompressHtmlResponse;
 use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,7 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [EnsureActiveAccount::class]);
+        $middleware->web(append: [EnsureActiveAccount::class, CompressHtmlResponse::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['otp']);

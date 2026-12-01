@@ -44,7 +44,15 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('partials.header', function (BladeView $view): void {
             $view->with('cartQuantity', app(CartService::class)->quantityFor(Auth::user()));
-            $view->with('navigationCategories', Category::orderBy('id')->get());
+        });
+
+        // The header menu and the footer list the same categories: query them once per request.
+        View::composer(['partials.header', 'partials.footer'], function (BladeView $view): void {
+            $attributes = request()->attributes;
+            if (! $attributes->has('navigationCategories')) {
+                $attributes->set('navigationCategories', Category::orderBy('id')->get());
+            }
+            $view->with('navigationCategories', $attributes->get('navigationCategories'));
         });
     }
 }

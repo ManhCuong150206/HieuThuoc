@@ -16,15 +16,34 @@
     <meta name="twitter:card" content="summary_large_image">
     {{-- <link rel="canonical"> waits for the shop's own domain --}}
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link rel="stylesheet" href="{{ asset('assets/motion/motion.css') }}">
+    @stack('preloads')
+    @php
+        $isHome = request()->routeIs('home');
+    @endphp
+    @vite($isHome
+        ? ['resources/css/homepage.css', 'resources/js/homepage.js']
+        : ['resources/css/app.css', 'resources/js/app.js'])
+    @unless ($isHome)
+        <link rel="stylesheet" href="{{ asset('assets/motion/motion.css') }}">
+    @endunless
     @stack('styles')
     <script>
-        document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement)
-            .getPropertyValue('{{ request()->routeIs('home') ? '--color-paper' : '--color-page-background' }}').trim();
-        document.documentElement.classList.add('m-enter', 'mo-js');
-        setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700);
-        setTimeout(() => document.documentElement.classList.add('mo-safe'), 2500)
+        {
+            const setThemeColor = () => {
+                document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement)
+                    .getPropertyValue('{{ $isHome ? '--color-paper' : '--color-page-background' }}').trim();
+            };
+            @if ($isHome)
+                window.addEventListener('load', setThemeColor, { once: true });
+            @else
+                setThemeColor();
+            @endif
+        }
+        @unless ($isHome)
+            document.documentElement.classList.add('m-enter', 'mo-js');
+            setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700);
+            setTimeout(() => document.documentElement.classList.add('mo-safe'), 2500);
+        @endunless
     </script>
 </head>
 
@@ -74,8 +93,10 @@
         </div>
         <button type="button" class="ajax-feedback-close" aria-label="Đóng thông báo" data-ajax-dismiss>×</button>
     </div>
-    <script type="module" src="{{ asset('assets/motion/motion.js') }}"></script>
-    <script type="module" src="{{ asset('assets/moments/moments.js') }}"></script>
+    @unless ($isHome)
+        <script type="module" src="{{ asset('assets/motion/motion.js') }}"></script>
+        <script type="module" src="{{ asset('assets/moments/moments.js') }}"></script>
+    @endunless
 </body>
 
 </html>

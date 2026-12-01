@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+@import './colors.css';
+@import './fonts.css';
+@import './storefront.css';
+@import './interface.css';
+@import './home.css';
+@import './catalog.css';
+@import './sale.css';
+@import './transactions.css';
+@import './home-redesign.css';
+@import './health-chat.css';
+@import './theme.css';
+@import '../../public/assets/motion/motion.css';

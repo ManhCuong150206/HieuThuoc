@@ -119,7 +119,7 @@ class ResourceController extends Controller
         return $context !== null
             ? $this->resourceResponse($resource, $message, $context)
             : redirect()->route('admin.resources.index', $resource)->with('status', $message);
-    }
+    } 
 
     public function destroy(Request $request, string $resource, int $record): RedirectResponse|JsonResponse
     {

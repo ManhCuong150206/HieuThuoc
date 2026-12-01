@@ -1,0 +1,33 @@
+---
+title: Hình 2.1. Sơ đồ Use Case tổng quát – An Tâm Pharmacy
+---
+flowchart LR
+  G["Khách vãng lai"]
+  C["Khách hàng"]
+  subgraph A["Website An Tâm Pharmacy"]
+    direction TB
+    T([Tra cứu sản phẩm và bài viết])
+    DN([Đăng nhập])
+    DK([Đăng ký và đặt lại mật khẩu])
+    HS([Quản lý hồ sơ])
+    GH([Quản lý giỏ hàng])
+    DH([Đặt hàng và thanh toán])
+    VC([Áp dụng voucher])
+    COD([Thanh toán COD])
+    QR([Thanh toán QR qua SePay])
+    TD([Theo dõi và xử lý đơn])
+    DG([Bình luận và đánh giá])
+    SP([Quản lý danh mục, sản phẩm và tồn kho])
+    UD([Quản lý khuyến mãi và voucher])
+    XL([Xử lý và cập nhật đơn])
+    TK([Quản lý tài khoản khách])
+    ND([Quản lý nội dung và phản hồi])
+    BC([Xem thống kê và xuất CSV])
+    VC -. "«extend»" .-> DH
+    COD -. "Chọn COD" .-> DH
+    QR -. "Chọn QR khi đã cấu hình SePay" .-> DH
+  end
+  Q["Quản trị viên"]
+  G --- T & DN & DK
+  C --- T & HS & GH & DH & TD & DG
+  SP & UD & XL & TK & ND & BC --- Q

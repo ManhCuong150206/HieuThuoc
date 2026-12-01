@@ -42,7 +42,7 @@
                                     </svg>
                                     Giảm {{ $product->product_discount_percent }}%
                                 </span>
-                                <x-product-image :product="$product" />
+                                <x-product-image :product="$product" :thumbnail="true" decoding="async" />
                             </div>
 
                             <p class="at-flash-brand">{{ $product->brand ?: $product->category?->name }}</p>

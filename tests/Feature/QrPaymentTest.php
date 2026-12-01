@@ -68,7 +68,17 @@ class QrPaymentTest extends TestCase
             && $request['q'] === $payment->payment_code
             && $request['transfer_type'] === 'in'
             && $request['timestamp_format'] === 'iso8601'
-            && $request['transaction_date_from'] === '2026-11-30 17:30:45');
+            && $request['transaction_date_from'] === '2026-11-30 17:30:00');
+    }
+
+    public function test_transfer_recorded_at_the_start_of_the_order_minute_is_accepted(): void
+    {
+        $payment = $this->placeQrOrder();
+        $transfer = $this->transfer($payment, ['transaction_date' => '2026-11-30T17:30:00+07:00']);
+        Http::fake([self::TRANSACTIONS_URL.'*' => Http::response($this->response([$transfer]))]);
+
+        $this->postJson(route('checkout.qr.status', $payment->order))->assertOk()->assertJsonPath('status', 'SUCCESS');
+        $this->assertSame($transfer['id'], $payment->fresh()->sepay_transaction_id);
     }
 
     #[DataProvider('nonMatchingTransfers')]
@@ -94,6 +104,7 @@ class QrPaymentTest extends TestCase
             'different recipient account' => ['account_number', '9988776655'],
             'outgoing transfer' => ['transfer_type', 'out'],
             'transfer before order' => ['transaction_date', '2026-11-30T17:30:44+07:00'],
+            'transfer in the previous minute' => ['transaction_date', '2026-11-30T17:29:00+07:00'],
             'transfer after expiry' => ['transaction_date', '2026-11-30T17:45:46+07:00'],
         ];
     }
@@ -141,26 +152,53 @@ class QrPaymentTest extends TestCase
         $product = $payment->order->items()->sole()->product;
         $this->assertSame(9, $product->quantity);
 
+        Http::fake([self::TRANSACTIONS_URL.'*' => Http::response($this->response([]))]);
         $this->travel(15)->minutes();
         $url = route('checkout.qr.status', $payment->order);
+        $this->postJson($url)->assertOk()->assertJsonPath('status', 'PENDING')->assertJsonPath('remaining_ms', 0);
+        $this->travel(2)->minutes();
         $this->postJson($url)->assertOk()->assertJsonPath('status', 'EXPIRED');
         $this->postJson($url)->assertOk()->assertJsonPath('status', 'EXPIRED');
         $this->get(route('checkout.qr.show', $payment->order))->assertOk()->assertSee('Mã QR đã hết hạn');
         $this->assertSame('CANCELLED', $payment->order->fresh()->status);
         $this->assertSame(10, $product->fresh()->quantity);
-        Http::assertNothingSent();
+        Http::assertSentCount(2);
     }
 
     public function test_scheduler_expires_orders_even_without_a_poll(): void
     {
         $payment = $this->placeQrOrder();
-        $this->travel(15)->minutes();
+        Http::fake([self::TRANSACTIONS_URL.'*' => Http::response($this->response([]))]);
+        $this->travel(17)->minutes();
 
         $this->artisan('orders:expire-qr')->assertSuccessful();
 
         $this->assertSame('EXPIRED', $payment->fresh()->status);
         $this->assertSame('CANCELLED', $payment->order->fresh()->status);
-        Http::assertNothingSent();
+        Http::assertSentCount(1);
+    }
+
+    public function test_scheduler_can_confirm_an_in_time_transfer_after_expiry_and_a_provider_error(): void
+    {
+        $payment = $this->placeQrOrder();
+        $this->travel(14)->minutes();
+        $transfer = $this->transfer($payment);
+        Http::fakeSequence(self::TRANSACTIONS_URL.'*')
+            ->pushStatus(503)
+            ->push($this->response([$transfer]));
+
+        $this->travel(3)->minutes();
+        $this->artisan('orders:expire-qr')->assertSuccessful();
+        $this->assertSame('PENDING', $payment->fresh()->status);
+        $this->get(route('checkout.qr.show', $payment->order))->assertOk()
+            ->assertSee('Đang đối soát chuyển khoản')
+            ->assertDontSee('vietqr.app/img');
+
+        $this->travel(4)->seconds();
+        $this->artisan('orders:expire-qr')->assertSuccessful();
+        $this->assertSame('SUCCESS', $payment->fresh()->status);
+        $this->assertSame('CONFIRMED', $payment->order->fresh()->status);
+        $this->assertSame($transfer['id'], $payment->fresh()->sepay_transaction_id);
     }
 
     public function test_sepay_timeout_and_server_error_leave_payment_pending_and_can_recover(): void

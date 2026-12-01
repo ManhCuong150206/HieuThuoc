@@ -22,7 +22,7 @@ if (page) {
     image?.addEventListener('error', showImageError);
     if (image?.complete && !image.naturalWidth) showImageError();
 
-    page.querySelector('[data-qr-copy]').addEventListener('click', async () => {
+    page.querySelector('[data-qr-copy]')?.addEventListener('click', async () => {
         try {
             await navigator.clipboard.writeText(code.value);
             copyStatus.textContent = 'Đã sao chép nội dung chuyển khoản.';
@@ -44,15 +44,14 @@ if (page) {
 
     function finish(message) {
         finished = true;
-        details.hidden = true;
+        if (details) details.hidden = true;
         status.textContent = message;
         stop();
     }
 
-    async function check(finalCheck = false) {
-        if (!active || (request && !finalCheck)) return;
+    async function check() {
+        if (!active || request) return;
 
-        request?.abort();
         const controller = new AbortController();
         request = controller;
         const timeout = window.setTimeout(() => controller.abort(), 7000);
@@ -86,10 +85,7 @@ if (page) {
             // The next poll can recover from a temporary connection error.
         } finally {
             window.clearTimeout(timeout);
-            if (request === controller) {
-                request = null;
-                if (finalCheck && active) finish('Mã QR đã hết hạn. Hãy kiểm tra trạng thái trong Đơn hàng.');
-            }
+            if (request === controller) request = null;
         }
     }
 
@@ -99,10 +95,9 @@ if (page) {
         if (timer.textContent !== value) timer.textContent = value;
         if (seconds === 0) {
             window.clearInterval(countdown);
-            window.clearInterval(polling);
             details.hidden = true;
-            status.textContent = 'Mã QR đã hết hạn. Đang kiểm tra trạng thái đơn hàng…';
-            check(true);
+            status.textContent = 'Mã QR đã hết hạn. Đang đối soát chuyển khoản…';
+            check();
         }
     }
 
@@ -110,9 +105,11 @@ if (page) {
         if (active || finished) return;
         active = true;
         polling = window.setInterval(() => check(), 4000);
-        countdown = window.setInterval(updateTimer, 250);
-        updateTimer();
-        if (performance.now() < deadline) check();
+        if (timer) {
+            countdown = window.setInterval(updateTimer, 250);
+            updateTimer();
+        }
+        check();
     }
 
     window.addEventListener('pagehide', stop);

@@ -289,6 +289,7 @@ class StoreFlowTest extends TestCase
 
     public function test_checkout_is_private_and_cancellation_restores_stock_once(): void
     {
+        Mail::fake();
         $user = $this->customer();
         $product = $this->product();
         $this->post(route('checkout.store'), $this->prepare($user, $product))->assertSessionHasNoErrors();
@@ -302,6 +303,34 @@ class StoreFlowTest extends TestCase
         $this->assertSame(10, $product->fresh()->quantity);
         $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'CANCELLED']);
         $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'status' => 'FAILED', 'paid_at' => null]);
+        Mail::assertNothingSent();
+    }
+
+    public function test_admin_cancellation_sends_one_mail_to_the_customer(): void
+    {
+        Mail::fake();
+        $user = $this->customer();
+        $product = $this->product();
+        $this->post(route('checkout.store'), $this->prepare($user, $product))->assertSessionHasNoErrors();
+        $order = Order::sole();
+        Mail::assertNothingSent();
+
+        $this->actingAs(Account::factory()->create(['role' => 'ADMIN']));
+        $url = route('admin.orders.update', $order);
+        $response = $this->post($url, ['_method' => 'PUT', 'status' => 'CANCELLED'], ['Accept' => 'application/json'])
+            ->assertOk();
+        $this->assertStringContainsString('data-order-status="CANCELLED"', $response->json('html'));
+        $this->assertSame('CANCELLED', $order->fresh()->status);
+        Mail::assertSent(OrderStatusMail::class, 1);
+
+        $mail = Mail::sent(OrderStatusMail::class)->sole();
+        $this->assertTrue($mail->hasTo($user->email));
+        $mail->assertHasSubject("Đơn hàng #{$order->order_code} đã bị hủy");
+        $mail->assertSeeInHtml('Đơn hàng của bạn đã bị hủy.');
+
+        $this->putJson($url, ['status' => 'CANCELLED'])->assertOk();
+        Mail::assertSent(OrderStatusMail::class, 1);
+        $this->assertSame(10, $product->fresh()->quantity);
     }
 
     public function test_admin_can_complete_an_order_but_cannot_skip_or_reverse_shipping_states(): void

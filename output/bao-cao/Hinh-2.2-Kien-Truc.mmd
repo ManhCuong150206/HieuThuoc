@@ -1,0 +1,23 @@
+---
+title: Hình 2.2. Kiến trúc Front-end – Back-end – Database
+---
+flowchart LR
+  F["Front-end · Trình duyệt<br/>HTML, CSS và JavaScript<br/>Tra cứu, giỏ hàng, checkout và quản trị"]
+  subgraph B["Back-end · Laravel 12 và PHP 8.2+"]
+    direction TB
+    R["Routes và middleware<br/>Định tuyến, phiên và phân quyền"]
+    C["Form Request và controller<br/>Kiểm tra đầu vào, kết xuất Blade"]
+    S["Services, queries và observer<br/>Giỏ hàng, voucher, đơn hàng và QR"]
+    E["Eloquent và Query Builder<br/>Đọc dữ liệu, giao dịch và khóa dòng"]
+    R --> C --> S --> E
+  end
+  D[("Database · group10<br/>Sản phẩm, tồn kho, đơn hàng và thanh toán")]
+  subgraph X["Dịch vụ ngoài"]
+    M["SMTP<br/>OTP và email trạng thái đơn"]
+    P["SePay<br/>QR và đối soát chuyển khoản"]
+  end
+  F -->|"HTTP(S) · biểu mẫu / Fetch"| R
+  C -->|"HTML, JSON hoặc chuyển hướng"| F
+  E <-->|"SQL và kết quả"| D
+  S -->|"Gửi thư"| M
+  S <-->|"Đối soát QR"| P

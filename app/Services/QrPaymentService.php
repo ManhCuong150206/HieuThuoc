@@ -11,18 +11,12 @@ use Illuminate\Support\Str;
 
 class QrPaymentService
 {
-    public function __construct(private SePayClient $sepay, private OrderService $orders) {}
+    private const RECONCILIATION_MINUTES = 2;
 
-    public function expireIfDue(Payment $payment): Payment
-    {
-        return $payment->status === 'PENDING' && $payment->expires_at->lessThanOrEqualTo(now())
-            ? $this->orders->resolveQrPayment($payment)
-            : $payment;
-    }
+    public function __construct(private SePayClient $sepay, private OrderService $orders) {}
 
     public function check(Payment $payment): Payment
     {
-        $payment = $this->expireIfDue($payment);
         if ($payment->status !== 'PENDING') {
             return $payment;
         }
@@ -30,21 +24,28 @@ class QrPaymentService
         $key = 'sepay:payment:'.$payment->payment_code;
 
         return Cache::lock($key.':poll', 10)->get(fn () => $this->poll($payment->refresh(), $key))
-            ?: $this->expireIfDue($payment->refresh());
+            ?: $payment->refresh();
     }
 
     private function poll(Payment $payment, string $key): Payment
     {
-        $payment = $this->expireIfDue($payment);
-        if ($payment->status !== 'PENDING' || Cache::has($key.':recent')) {
+        if ($payment->status !== 'PENDING') {
+            return $payment;
+        }
+
+        $expiresAt = $payment->expires_at;
+        $expired = $expiresAt->lessThanOrEqualTo(now());
+        if ($expired) {
+            $key .= ':reconcile';
+        }
+        if (Cache::has($key.':recent')) {
             return $payment;
         }
 
         $cursor = Cache::get($key.':cursor', ['since_id' => null, 'page' => 1, 'last_id' => null]);
-        $expiresAt = $payment->expires_at;
         $from = $expiresAt->subMinutes(Payment::QR_EXPIRY_MINUTES);
         $result = $this->sepay->transactions(
-            $payment->payment_code, $payment->amount, $from, $expiresAt, $cursor['since_id'], $cursor['page'],
+            $payment->payment_code, $payment->amount, $from->startOfMinute(), $expiresAt, $cursor['since_id'], $cursor['page'],
         );
 
         if ($result !== null) {
@@ -72,18 +73,25 @@ class QrPaymentService
                 }
             }
 
-            // The provider's cursor advances only after the entire search has been read.
             if ($result['has_more']) {
                 $cursor['page']++;
+                Cache::put($key.':cursor', $cursor, $expired ? 300 : $expiresAt);
+            } elseif ($expired) {
+                // Re-scan the payment window while waiting for newly visible transfers.
+                Cache::forget($key.':cursor');
+                if ($expiresAt->addMinutes(self::RECONCILIATION_MINUTES)->lessThanOrEqualTo(now())) {
+                    return $this->orders->resolveQrPayment($payment);
+                }
             } else {
+                // The provider's cursor advances only after the entire search has been read.
                 $cursor = ['since_id' => $cursor['last_id'] ?? $cursor['since_id'], 'page' => 1, 'last_id' => null];
+                Cache::put($key.':cursor', $cursor, $expiresAt);
             }
-            Cache::put($key.':cursor', $cursor, $expiresAt);
         }
 
         Cache::put($key.':recent', 'PENDING', 3);
 
-        return $this->expireIfDue($payment->refresh());
+        return $payment->refresh();
     }
 
     private function matches(array $transaction, Payment $payment, CarbonImmutable $from): bool
@@ -101,6 +109,9 @@ class QrPaymentService
 
         $transactionAt = DateTimeImmutable::createFromFormat(DATE_ATOM, $date);
 
-        return $transactionAt !== false && $transactionAt >= $from && $transactionAt < $payment->expires_at;
+        // A transfer can be reported at the start of its minute with seconds set to zero.
+        return $transactionAt !== false
+            && ($transactionAt >= $from || $transactionAt == $from->startOfMinute())
+            && $transactionAt < $payment->expires_at;
     }
 }

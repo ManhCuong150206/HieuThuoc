@@ -13,18 +13,20 @@ use Illuminate\Http\Response;
 
 class QrPaymentController extends Controller
 {
-    public function show(Request $request, Order $order, QrPaymentService $payments, SePayClient $sepay): Response|RedirectResponse
+    public function show(Request $request, Order $order, SePayClient $sepay): Response|RedirectResponse
     {
-        $payment = $payments->expireIfDue($this->paymentFor($request, $order));
+        $payment = $this->paymentFor($request, $order);
         if ($payment->status === 'SUCCESS') {
             return redirect()->route('checkout.success', $order);
         }
 
+        $remainingMs = $this->remainingMs($payment);
+
         return response()->view('pages.checkout.qr', [
             'order' => $order,
             'payment' => $payment,
-            'qrUrl' => $payment->status === 'PENDING' ? $sepay->qrUrl($payment->payment_code, $payment->amount) : null,
-            'remainingMs' => $this->remainingMs($payment),
+            'qrUrl' => $remainingMs > 0 ? $sepay->qrUrl($payment->payment_code, $payment->amount) : null,
+            'remainingMs' => $remainingMs,
         ], 200, ['Cache-Control' => 'private, no-store']);
     }
 

@@ -12,7 +12,7 @@ Artisan::command('inspire', function () {
 
 Artisan::command('orders:expire-qr', function (QrPaymentService $payments) {
     Payment::where('method', 'QR')->where('status', 'PENDING')->where('expires_at', '<=', now())
-        ->eachById(fn (Payment $payment) => $payments->expireIfDue($payment));
+        ->eachById(fn (Payment $payment) => $payments->check($payment));
 })->purpose('Expire unpaid QR orders and release reserved stock');
 
 Schedule::command('orders:expire-qr')->everyMinute()->withoutOverlapping(5);

@@ -327,7 +327,7 @@
     inset-block-start: 0;
     width: calc((100% - var(--cat-content-width)) / 2 + 28px);
     height: var(--cat-photo-height);
-    background: url('../images/home/categories-background.jpg') no-repeat;
+    background: url('../images/home/categories-background.webp') no-repeat;
     background-size: auto 100%;
     mask-image: linear-gradient(var(--cat-photo-fade), #000 calc(100% - 36px), transparent),
         linear-gradient(#000 74%, transparent);

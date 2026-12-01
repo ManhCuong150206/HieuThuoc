@@ -14,7 +14,7 @@
         </div>
     </header>
     <section class="checkout-panel qr-payment-panel" aria-label="Thông tin chuyển khoản">
-        @if ($pending)
+        @if ($pending && $remainingMs > 0)
             <div class="qr-payment-details" data-qr-details>
                 <div class="qr-payment-image">
                     @if ($qrUrl)
@@ -46,7 +46,13 @@
             </div>
         @endif
         <p class="qr-payment-status" role="status" data-qr-status>
-            {{ $pending ? 'Đang chờ nhận chuyển khoản…' : ($payment->status === 'EXPIRED' ? 'Mã QR đã hết hạn. Đơn hàng đã được hủy.' : 'Đơn hàng đã được hủy.') }}
+            @if ($pending)
+                {{ $remainingMs > 0 ? 'Đang chờ nhận chuyển khoản…' : 'Mã QR đã hết hạn. Đang đối soát chuyển khoản…' }}
+            @elseif ($payment->status === 'EXPIRED')
+                Mã QR đã hết hạn. Đơn hàng đã được hủy.
+            @else
+                Đơn hàng đã được hủy.
+            @endif
         </p>
         <x-button :href="route('account.orders')" variant="outline" class="qr-payment-orders">Xem đơn hàng</x-button>
     </section>

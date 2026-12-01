@@ -34,7 +34,7 @@
                         @endphp
                         <li class="at-best-card">
                             <div class="at-best-art">
-                                <x-product-image :product="$product" />
+                                <x-product-image :product="$product" :thumbnail="true" decoding="async" />
                             </div>
 
                             <span class="at-best-brand">{{ $product->brand ?: $product->category?->name }}</span>

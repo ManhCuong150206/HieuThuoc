@@ -124,13 +124,20 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
-    public function imageSrc(): string
+    public function imageSrc(bool $thumbnail = false): string
     {
         if ($this->hasUploadedImage()) {
             return asset($this->image_url);
         }
 
         $localPath = public_path('images/'.$this->name.'.png');
+        if ($thumbnail && is_file($localPath)) {
+            $thumbnailDirectory = 'images/optimized/home/products/';
+            if (is_file(public_path($thumbnailDirectory.$this->name.'.webp'))) {
+                return asset($thumbnailDirectory.rawurlencode($this->name.'.webp'));
+            }
+        }
+
         if (! is_file($localPath) && filter_var($this->image_url, FILTER_VALIDATE_URL)
             && in_array(parse_url($this->image_url, PHP_URL_SCHEME), ['http', 'https'], true)) {
             return $this->image_url;
