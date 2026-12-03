@@ -37,16 +37,3 @@
         </ol>
     </div>
 </section>
-
-$query = Order::with('items.product', 'payments')
-    ->when(
-        $data['status'] ?? null,
-        fn ($query, $status) => $query->where('status', $status)
-    )
-    ->when(
-        $data['q'] ?? null,
-        fn ($query, $text) => $query->where('order_code', 'like', '%'.$text.'%')
-    )
-    ->orderByDesc('id');
-
-$orders = $query->paginate(15);
